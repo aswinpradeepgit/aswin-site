@@ -82,7 +82,11 @@ export function layout(chapters: string[]): { slots: Slot[]; zones: Record<strin
  */
 export type Spine = {
   keysZ: number[];
-  /** The path's lane: (z, x) anchors it passes, just left of each chapter's block. */
+  /**
+   * The path's lane: (z, x) anchors it passes, just left of each chapter's
+   * block; Dead hang's stretch, all of it, just right of its block instead,
+   * clear of the chapter's words.
+   */
   lane: [number, number][];
   barZ: number;
   scale: [number, number];
@@ -108,10 +112,20 @@ function spineFor(zones: Record<string, Zone>): Spine {
   const mid = (a: string, b: string) => (z(a) + z(b)) / 2;
   // The bar: the grid line nearest the transition's block, on its near edge.
   const barZ = Math.ceil(z('03') / CELL.d) * CELL.d;
-  // Between the text and the cards: a little left of each block.
-  const lane = ['01', '02', '03', '04'].map((ch) => [z(ch), (zones[ch]?.left ?? 0) - 1.1] as [number, number]);
+  // Between the text and the cards: a little left of each block, but for
+  // Dead hang, whose words run under the left of the screen on every size.
+  const keysZ = [z('01') + 3, mid('01', '02'), mid('02', '03'), barZ, mid('03', '04'), z('04') - 4];
+  // Dead hang: just right of its block (its right edge mirrors its left about
+  // the focus) until the hang ends, then over to the pull's anchor.
+  const h = zones['01'];
+  const hangX = (h ? 2 * h.focus[0] - (h.left ?? 0) : 0) + 1.1;
+  const lane: [number, number][] = [
+    [z('01'), hangX],
+    [keysZ[1], hangX],
+    ...['02', '03', '04'].map((ch) => [z(ch), (zones[ch]?.left ?? 0) - 1.1] as [number, number]),
+  ];
   return {
-    keysZ: [z('01') + 3, mid('01', '02'), mid('02', '03'), barZ, mid('03', '04'), z('04') - 4],
+    keysZ,
     lane,
     barZ,
     // Metres to world units: forward, up; and the height of the lowest point.
