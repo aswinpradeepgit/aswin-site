@@ -44,6 +44,9 @@
   /* Phones stack it: PRADEEP, the longer line, across about 88%. */
   --text-name-phone: 28cqi;
   --text-wordmark: 1.0625rem;
+  /* The chapters: titles fill the width, the kept lines nearly do. */
+  --text-chapter: clamp(3.5rem, 12.5cqi, 11.5rem);
+  --text-line: clamp(2.25rem, 6.4cqi, 6rem);
 
   /* The display cut: heavy, condensed, italic. */
   --display-wght: 900; --display-wdth: 62%; --display-style: italic;
@@ -68,6 +71,8 @@
   --color-ink-2: oklch(80% 0.012 75);
   --color-muted: oklch(64% 0.012 70);
   --color-rule: oklch(30% 0.011 60);
+  /* The floor's hairlines: one step up from a rule, so they read through the fade. */
+  --color-rule-floor: oklch(32% 0.012 60);
 
   /* The one accent: burnt orange. A signal and one card colour, never a wash. */
   --color-accent: oklch(66% 0.175 44);
@@ -83,7 +88,7 @@
   /* The ring, read by src/lib/ring. Turns per second at rest, how hard a
      wheel tick and a drag push it, and how fast it settles. */
   --ring-cards: 12; --ring-cards-phone: 8;
-  --ring-idle: 0.028; --ring-wheel: 0.00032; --ring-drag: 0.0011; --ring-damping: 2.6;
+  --ring-idle: 0.028; --ring-wheel: 0.00032; --ring-scroll: 0.004; --ring-drag: 0.0011; --ring-damping: 2.6;
 
   /* Shapes */
   --radius-card: 2px; --radius-pill: 999px; --rule-hair: 1px;

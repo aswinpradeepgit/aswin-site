@@ -58,7 +58,7 @@ Hallmark is the design discipline, on a **custom** run: the concept above is the
 Stop after each phase: commit, tell Aswin exactly what to try, report the FPS measured on desktop and in mobile emulation, and run the Hallmark sweep.
 
 - [x] **Phase A:** the loader, the hero ring, the clock and the name, polished. Only this screen.
-- [ ] **Phase B:** the ring unrolling onto the floor grid, and the chapters.
+- [x] **Phase B:** the ring unrolling onto the floor grid, and the chapters.
 - [ ] **Phase C:** Spot me, mobile tuning, the full Hallmark audit, performance.
 
 ## Commands
@@ -82,9 +82,10 @@ GitHub Pages from `aswinpradeepgit/aswin-site`, via `.github/workflows/deploy.ym
 ## Files
 
 - `src/pages/index.astro`: the page. It finds each moment's media in `public/moments/` at build time.
-- `src/components/`: one component per piece (Loader, Corners, Hero, Moments).
+- `src/components/`: one component per piece (Loader, Corners, Hero, Story, Moments). The scene's canvas sits in `index.astro`, fixed behind the page.
+- `src/components/Story.astro`: the four chapters. Each screen carries `data-shot`, the camera stop it reaches as it centres; `data-light` marks the text that lights letter by letter.
 - `src/content/moments.ts`: the cards.
-- `src/lib/`: client modules: `loop.ts` (the one ticker), `motion.ts` (reduced motion and the pause control), `tokens.ts` (tokens at runtime), `clock.ts`, `loader.ts`, `ring/` (the Three.js ring, its shaders and the poster painter), `main.ts` (boot).
+- `src/lib/`: client modules: `loop.ts` (the one ticker), `motion.ts` (reduced motion and the pause control), `tokens.ts` (tokens at runtime), `clock.ts`, `loader.ts`, `ring/` (the Three.js scene: the ring, the floor, the unroll, their shaders and the poster painter), `story/path.ts` (the floor layout of each chapter's cards and the camera shots), `light.ts` (the letter light-up), `main.ts` (boot and the scroll-driven path).
 - `src/styles/tokens.css`: every colour, font, size, space and easing. `global.css` imports it and carries the Hallmark stamp.
 - `public/fonts/`: Archivo (wdth 62 to 125, wght 100 to 900, roman and italic) and JetBrains Mono, Latin only, self-hosted, OFL.
 - `.hallmark/`: Hallmark's pre-flight cache and build log.

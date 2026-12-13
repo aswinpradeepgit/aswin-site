@@ -1,33 +1,45 @@
-// The ring: N poster cards around a vertical axis, tilted toward the viewer,
-// turning slowly. Scroll and drag add spin that settles with a damped, physical
-// decay; speed brings motion blur and a slight chromatic split. The hovered
-// card tilts toward the cursor and the ring eases to a stop under it.
+// The scene: N poster cards and the floor they land on.
+//
+// In the hero the cards stand in a ring around a vertical axis, tilted toward
+// the viewer, turning slowly. Scroll and drag add spin that settles with a
+// damped, physical decay; speed brings motion blur and a slight chromatic
+// split. The hovered card tilts toward the cursor and the ring eases to a stop
+// under it.
+//
+// Past the hero the ring unrolls: card by card, each one peels off the ring
+// and glides down onto its slot in its chapter's block on the floor grid,
+// while the camera follows a path of shots set from outside (src/lib/story).
 import {
   CanvasTexture,
   CustomBlending,
   DoubleSide,
+  Euler,
   Group,
   LinearFilter,
   LinearMipmapLinearFilter,
+  Matrix4,
   Mesh,
+  NoColorSpace,
+  Object3D,
   OneFactor,
   OneMinusSrcAlphaFactor,
   PerspectiveCamera,
   PlaneGeometry,
+  Quaternion,
   Raycaster,
   Scene,
   ShaderMaterial,
   SRGBColorSpace,
-  Texture,
   Vector2,
+  Vector3,
   VideoTexture,
   WebGLRenderer,
   ZeroFactor,
-  NoColorSpace,
 } from 'three';
-import { cardFragment, cardVertex, cutFragment, cutVertex } from './shaders';
+import { cardFragment, cardVertex, cutFragment, cutVertex, floorFragment, floorVertex } from './shaders';
 import { paintPoster, readPalette, type CardData } from './poster';
 import { tokenNumber, tokenRgb01 } from '../tokens';
+import { CELL, type Shot, type Slot } from '../story/path';
 
 const TAU = Math.PI * 2;
 const CARD_W = 1;
@@ -35,6 +47,11 @@ const CARD_H = 4 / 3;
 const MARGIN = 0.16; // quad overhang each side, for blur to smear into
 const TILT_X = 0.24; // the ring leans toward the viewer
 const TILT_Z = -0.07;
+/** The ring's centre stands this high over the floor. */
+export const RING_Y = 2.4;
+const HERO_FOV = 22;
+/** How far the floor falls away with distance (the planet bend). */
+const BEND = 0.0042;
 
 export type RingOpts = {
   phone: boolean;
@@ -44,21 +61,32 @@ export type RingOpts = {
 
 type Card = {
   data: CardData;
-  pivot: Group;
+  holder: Object3D;
   mesh: Mesh<PlaneGeometry, ShaderMaterial>;
   base: number; // angle on the ring
+  local: Matrix4; // its place on the ring, in the ring's frame
+  slot: Vector3;
   tiltX: number;
   tiltY: number;
   lift: number;
   video?: HTMLVideoElement;
 };
 
+// Scratch, reused every frame.
+const _m = new Matrix4();
+const _p = new Vector3();
+const _q = new Quaternion();
+const _s = new Vector3();
+const _floorQ = new Quaternion().setFromEuler(new Euler(-Math.PI / 2, 0, 0));
+const _look = new Vector3();
+
 export class Ring {
   readonly renderer: WebGLRenderer;
   private scene = new Scene();
-  private camera = new PerspectiveCamera(22, 1, 0.1, 80);
+  readonly camera = new PerspectiveCamera(HERO_FOV, 1, 0.1, 90);
   private group = new Group();
   private cards: Card[] = [];
+  private floor: Mesh<PlaneGeometry, ShaderMaterial>;
   private cut: Mesh<PlaneGeometry, ShaderMaterial>;
   private maskCanvas = document.createElement('canvas');
   private maskTex: CanvasTexture;
@@ -68,6 +96,9 @@ export class Ring {
   private radius: number;
   private size = { w: 1, h: 1 };
   private dpr = 1;
+  private heroDist = 12;
+  /** The name's knockout box in page coordinates: left, top, right, bottom. */
+  private cutBox: [number, number, number, number] | null = null;
 
   /** The ring's angle, radians. */
   angle = 0;
@@ -80,8 +111,14 @@ export class Ring {
   intro = 1;
   /** The name's left-to-right reveal, 0 to 1. */
   nameReveal = 1;
-  /** False where the name could not be matched: no cutout. */
-  cutoutOk = true;
+  /** Ring to floor, 0 to 1, set from the scroll. */
+  unroll = 0;
+  /** Where the camera stands; set from outside, the hero's shot by default. */
+  shot: Shot;
+  /** Screen-space framing for the story: shift of the subject, in clip units. */
+  frameShift = { x: 0.34, y: 0 };
+  /** The page's scroll, for the name's knockout. */
+  scrollY = 0;
   hovered: Card | null = null;
   dragging = false;
   onFront: (i: number, card: CardData) => void = () => {};
@@ -111,20 +148,19 @@ export class Ring {
     const n = data.length;
     // Cards stand apart by about two thirds of a card, so the ring reads as a ring.
     this.radius = (n * CARD_W * 1.62) / TAU;
-
-    this.group.rotation.set(TILT_X, 0, TILT_Z);
     this.scene.add(this.group);
 
     const geo = new PlaneGeometry(CARD_W * (1 + 2 * MARGIN), CARD_H);
     const paper = tokenRgb01('--color-paper', { l: 0.145, c: 0.009, h: 50 });
-    const taps = opts.phone ? 5 : 9;
-    const frag = cardFragment(taps);
+    const frag = cardFragment(opts.phone ? 5 : 9);
 
     data.forEach((d, i) => {
       const base = (i / n) * TAU;
-      const pivot = new Group();
-      pivot.position.set(Math.sin(base) * this.radius, 0, Math.cos(base) * this.radius);
-      pivot.rotation.y = base;
+      const local = new Matrix4().compose(
+        new Vector3(Math.sin(base) * this.radius, 0, Math.cos(base) * this.radius),
+        new Quaternion().setFromEuler(new Euler(0, base, 0)),
+        new Vector3(1, 1, 1),
+      );
       const mat = new ShaderMaterial({
         vertexShader: cardVertex,
         fragmentShader: frag,
@@ -138,9 +174,12 @@ export class Ring {
           uChroma: { value: 0 },
           uAlpha: { value: 1 },
           uLift: { value: 0 },
-          uDepth: { value: [1, 2] },
+          uDepth: { value: [1, 2, 0.38] },
           uResolution: { value: [1, 1] },
           uPaper: { value: paper },
+          uBend: { value: 0 },
+          uFocus: { value: new Vector3() },
+          uFocusFall: { value: [4.5, 9, 0] },
         },
         transparent: true,
         depthWrite: false,
@@ -153,16 +192,46 @@ export class Ring {
         blendDstAlpha: OneMinusSrcAlphaFactor,
       });
       const mesh = new Mesh(geo, mat);
-      pivot.add(mesh);
-      this.group.add(pivot);
-      this.cards.push({ data: d, pivot, mesh, base, tiltX: 0, tiltY: 0, lift: 0 });
+      const holder = new Object3D();
+      holder.add(mesh);
+      this.scene.add(holder);
+      this.cards.push({ data: d, holder, mesh, base, local, slot: new Vector3(0, 0, -6), tiltX: 0, tiltY: 0, lift: 0 });
     });
 
-    // The cutout over the name.
-    this.maskTex = new CanvasTexture(this.maskCanvas);
-    this.maskTex.colorSpace = NoColorSpace;
-    this.maskTex.minFilter = LinearFilter;
-    this.maskTex.generateMipmaps = false;
+    // The floor: one big ruled plane that follows the camera a cell at a time,
+    // so it never ends.
+    const seg = opts.phone ? 70 : 110;
+    const floorGeo = new PlaneGeometry(150, 150, seg, seg);
+    floorGeo.rotateX(-Math.PI / 2);
+    this.floor = new Mesh(
+      floorGeo,
+      new ShaderMaterial({
+        vertexShader: floorVertex,
+        fragmentShader: floorFragment,
+        uniforms: {
+          uLine: { value: tokenRgb01('--color-rule-floor', { l: 0.42, c: 0.012, h: 60 }) },
+          uCell: { value: [CELL.w, CELL.d] },
+          uFade: { value: [9, 40] },
+          uOpacity: { value: 0 },
+          uBend: { value: BEND },
+        },
+        transparent: true,
+        depthWrite: false,
+        depthTest: false,
+        blending: CustomBlending,
+        blendSrc: OneFactor,
+        blendDst: OneMinusSrcAlphaFactor,
+        blendSrcAlpha: OneFactor,
+        blendDstAlpha: OneMinusSrcAlphaFactor,
+      }),
+    );
+    this.floor.renderOrder = -10;
+    this.floor.frustumCulled = false;
+    this.floor.visible = false;
+    this.scene.add(this.floor);
+
+    // The knockout over the name.
+    this.maskTex = this.makeMaskTexture();
     const cutMat = new ShaderMaterial({
       vertexShader: cutVertex,
       fragmentShader: cutFragment,
@@ -185,7 +254,27 @@ export class Ring {
     this.cut.renderOrder = 10;
     this.scene.add(this.cut);
 
+    this.shot = { focus: [0, RING_Y, 0], yaw: 0, pitch: 0, dist: 12, roll: 0, fov: HERO_FOV, frame: 0 };
     this.resize();
+  }
+
+  private makeMaskTexture() {
+    const t = new CanvasTexture(this.maskCanvas);
+    t.colorSpace = NoColorSpace;
+    t.minFilter = LinearFilter;
+    t.generateMipmaps = false;
+    return t;
+  }
+
+  /** Each card's slot on the floor, in card order. */
+  setSlots(slots: Slot[]) {
+    slots.forEach((s, i) => this.cards[i]?.slot.set(s.x, 0.002, s.z));
+    this.needsFrame = true;
+  }
+
+  /** The hero's shot: the ring framed whole, looking level at its centre. */
+  heroShot(): Shot {
+    return { focus: [0, RING_Y, 0], yaw: 0, pitch: 0, dist: this.heroDist, roll: 0, fov: HERO_FOV, frame: 0 };
   }
 
   /** Paints every poster; returns when photos and clips have loaded enough to show. */
@@ -236,19 +325,20 @@ export class Ring {
   }
 
   /**
-   * Draws the name's letters into the cutout mask, line by line, matched to
-   * the real text by measurement. Returns false where this browser cannot set
-   * the canvas font's width, so the caller lifts the name over the ring.
+   * Draws the name's letters into the knockout mask, line by line, matched to
+   * the real text by measurement. Where this browser cannot set the canvas
+   * font's width, there is no knockout and the name simply sits over the ring.
    */
   matchName(textEl: HTMLElement): boolean {
     const lines = [...textEl.querySelectorAll<HTMLElement>('[data-name-line]')];
     const ctx = this.maskCanvas.getContext('2d');
-    if (!ctx || !lines.length) return (this.cutoutOk = false);
+    this.cutBox = null;
+    this.cut.visible = false;
+    if (!ctx || !lines.length) return false;
     const style = getComputedStyle(lines[0]);
     const size = parseFloat(style.fontSize);
-    const host = this.canvas.getBoundingClientRect();
     const rects = lines.map((l) => l.getBoundingClientRect());
-    if (rects.some((r) => r.width === 0)) return (this.cutoutOk = false);
+    if (rects.some((r) => r.width === 0)) return false;
     const box = {
       left: Math.min(...rects.map((r) => r.left)),
       top: Math.min(...rects.map((r) => r.top)),
@@ -268,10 +358,7 @@ export class Ring {
       this.maskCanvas.width = mw;
       this.maskCanvas.height = mh;
       this.maskTex.dispose();
-      this.maskTex = new CanvasTexture(this.maskCanvas);
-      this.maskTex.colorSpace = NoColorSpace;
-      this.maskTex.minFilter = LinearFilter;
-      this.maskTex.generateMipmaps = false;
+      this.maskTex = this.makeMaskTexture();
       this.cut.material.uniforms.uMask.value = this.maskTex;
     }
     ctx.setTransform(s, 0, 0, s, 0, 0);
@@ -288,7 +375,7 @@ export class Ring {
       const r = rects[i];
       const m = ctx.measureText(text);
       // Measure, then trust: the canvas text must be as wide as the real text.
-      if (Math.abs(m.width - r.width) / r.width > 0.03) return (this.cutoutOk = false);
+      if (Math.abs(m.width - r.width) / r.width > 0.03) return false;
       const asc = m.fontBoundingBoxAscent ?? size * 0.9;
       const desc = m.fontBoundingBoxDescent ?? size * 0.22;
       // Each line is an inline block one line-height tall, its content area
@@ -299,18 +386,12 @@ export class Ring {
       ctx.strokeText(text, x, base);
     }
     this.maskTex.needsUpdate = true;
-
-    // The quad, in clip space, over the text box plus its padding.
-    const x0 = box.left - pad - host.left;
-    const x1 = box.right + pad - host.left;
-    const y0 = box.bottom + pad - host.top;
-    const y1 = box.top - pad - host.top;
-    const W = host.width;
-    const H = host.height;
-    this.cut.material.uniforms.uRect.value = [(x0 / W) * 2 - 1, 1 - (y0 / H) * 2, (x1 / W) * 2 - 1, 1 - (y1 / H) * 2];
+    // Kept in page coordinates; the frame moves it with the scroll.
+    const y = window.scrollY;
+    this.cutBox = [box.left - pad, box.top - pad + y, box.right + pad, box.bottom + pad + y];
     this.cut.visible = true;
     this.needsFrame = true;
-    return (this.cutoutOk = true);
+    return true;
   }
 
   resize() {
@@ -320,28 +401,18 @@ export class Ring {
     this.renderer.setSize(w, h, false);
     const aspect = w / h;
     this.camera.aspect = aspect;
-    // Past the container's width the ring stops growing, as the page does.
-    const fitAspect = Math.min(w, tokenNumber('--container', 1440) + 160) / h;
     // Fit: the ring's width inside 94% of the screen (more on a portrait one),
-    // its height inside half, clear of the bar and the foot.
-    const t = Math.tan((this.camera.fov * Math.PI) / 360);
+    // its height inside half, clear of the bar and the foot. Past the
+    // container's width the ring stops growing, as the page does.
+    const t = Math.tan((HERO_FOV * Math.PI) / 360);
     const R = this.radius;
-    // Measured at the ring's centre plane; the front cards come nearer and
-    // grow, so the shares are set a little under what they need.
-    // A portrait screen lets the ring run past its edges, so cards stay big.
+    const fitAspect = Math.min(w, tokenNumber('--container', 1440) + 160) / h;
     const share = aspect < 0.8 ? 1.7 : 0.94;
     const dW = (2 * R + CARD_W) / (share * 2 * t * fitAspect);
     const dH = (2 * R * Math.sin(TILT_X) + CARD_H * 1.3) / (0.5 * 2 * t);
-    const d = Math.max(dW, dH);
-    this.camera.position.set(0, 0, d);
-    this.camera.lookAt(0, 0, 0);
-    this.camera.updateProjectionMatrix();
-    const near = d - R;
-    const far = d + R;
-    for (const c of this.cards) {
-      c.mesh.material.uniforms.uDepth.value = [near + R * 0.25, far];
-      c.mesh.material.uniforms.uResolution.value = [w * this.dpr, h * this.dpr];
-    }
+    this.heroDist = Math.max(dW, dH);
+    if (this.shot.frame === 0 && this.shot.pitch === 0) this.shot.dist = this.heroDist;
+    for (const c of this.cards) c.mesh.material.uniforms.uResolution.value = [w * this.dpr, h * this.dpr];
     this.needsFrame = true;
   }
 
@@ -371,6 +442,12 @@ export class Ring {
     this.spin = clamp(this.spin - px * k * 60, -7, 7);
   }
 
+  /** The scroll's own speed, in pixels per frame, pushing the ring as it unrolls. */
+  scrollPush(v: number) {
+    const k = tokenNumber('--ring-scroll', 0.004);
+    this.spin = clamp(this.spin - v * k * (1 - this.unroll), -6, 6);
+  }
+
   /** A drag step, in pixels, over dt seconds. */
   drag(dx: number, dt: number) {
     const k = tokenNumber('--ring-drag', 0.0011) * TAU;
@@ -389,11 +466,35 @@ export class Ring {
     }
   }
 
+  /** Puts the camera on the current shot, with the story's framing. */
+  private placeCamera() {
+    const s = this.shot;
+    const cp = Math.cos(s.pitch);
+    this.camera.position.set(
+      s.focus[0] + s.dist * cp * Math.sin(s.yaw),
+      s.focus[1] + s.dist * Math.sin(s.pitch),
+      s.focus[2] + s.dist * cp * Math.cos(s.yaw),
+    );
+    this.camera.up.set(0, 1, 0);
+    this.camera.lookAt(_look.set(s.focus[0], s.focus[1], s.focus[2]));
+    this.camera.rotateZ(s.roll);
+    this.camera.fov = s.fov;
+    this.camera.updateProjectionMatrix();
+    // Frame the subject beside the text: shift the projection's centre.
+    const e = this.camera.projectionMatrix.elements;
+    e[8] = -this.frameShift.x * s.frame;
+    e[9] = -this.frameShift.y * s.frame;
+    this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
+    this.camera.updateMatrixWorld();
+  }
+
   /** One frame. `live` false holds the ring still but still answers the hand. */
   frame(dt: number, live: boolean) {
+    const U = this.unroll;
+    this.placeCamera();
     // Hover: the ring eases to a stop under a card the cursor rests on.
     this.hover();
-    const target = live && !this.hovered && !this.dragging ? this.driveTarget : 0;
+    const target = live && !this.hovered && !this.dragging ? this.driveTarget * (1 - U) : 0;
     this.drive += (target - this.drive) * Math.min(1, dt * 3);
     if (!this.dragging) {
       this.spin *= Math.exp(-this.damping * dt);
@@ -406,43 +507,94 @@ export class Ring {
     const e = this.intro;
     const inv = 1 - e;
     this.group.rotation.set(TILT_X + inv * 1.05, this.angle + inv * 2.4, TILT_Z * e);
-    const sc = 0.62 + 0.38 * e;
-    this.group.scale.setScalar(sc);
-    this.group.position.y = -0.04 - inv * 0.6;
+    this.group.scale.setScalar(0.62 + 0.38 * e);
+    this.group.position.set(0, RING_Y - 0.04 - inv * 0.6, 0);
+    this.group.updateMatrixWorld();
 
-    // Blur follows how fast the cards are moving, beyond the idle drift.
-    const fast = Math.abs(this.dragging ? this.spin : speed + inv * 3.2);
+    // Blur follows how fast the ring's cards move, beyond the idle drift.
+    const fast = Math.abs(this.dragging ? this.spin : speed + inv * 3.2) * (1 - U);
     const blur = clamp((fast - Math.abs(this.idle) * 1.4) * 0.035, 0, this.opts.phone ? 0.09 : 0.13);
     const chroma = 0.0012 + clamp(fast * 0.0022, 0, 0.0075);
+
+    // Light falls off with distance: around the ring in the hero, toward the
+    // horizon on the floor.
+    const d0 = this.shot.dist;
+    const near = mix(d0 - this.radius * 0.75, 10, U);
+    const far = mix(d0 + this.radius, 24, U);
+    const floorLight = mix(0.38, 0, U);
+    const bend = BEND * U;
 
     const n = this.cards.length;
     let moving = Math.abs(speed) > 1e-4 || inv > 0;
     for (let i = 0; i < n; i++) {
       const c = this.cards[i];
       const u = c.mesh.material.uniforms;
+
+      // Its pose: on the ring, on the floor, or on the way down.
+      _m.multiplyMatrices(this.group.matrixWorld, c.local);
+      _m.decompose(_p, _q, _s);
+      // Cards leave in story order, each a beat after the one before.
+      const t = clamp((U - (i / n) * 0.42) / 0.58, 0, 1);
+      const k = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      if (k > 0) {
+        const arc = Math.sin(Math.PI * k) * 1.1;
+        _p.lerp(c.slot, k);
+        _p.y += arc;
+        _q.slerp(_floorQ, k);
+        _s.setScalar(mix(_s.x, 1, k));
+      }
+      c.holder.position.copy(_p);
+      c.holder.quaternion.copy(_q);
+      c.holder.scale.copy(_s);
+
       // Staggered arrival: each card fades in a beat after the one before.
-      const a = clamp(e * 1.7 - (i / n) * 0.7, 0, 1);
-      u.uAlpha.value = a;
+      u.uAlpha.value = clamp(e * 1.7 - (i / n) * 0.7, 0, 1);
       u.uBlur.value = blur;
       u.uChroma.value = chroma;
+      u.uDepth.value = [near, far, floorLight];
+      u.uBend.value = bend;
+      (u.uFocus.value as Vector3).set(this.shot.focus[0], 0, this.shot.focus[2]);
+      u.uFocusFall.value[2] = U;
+
       // Hover tilt, damped toward its target.
-      const k = Math.min(1, dt * 9);
+      const h = Math.min(1, dt * 9);
       const isHover = this.hovered === c;
       const tx = isHover ? this.tiltTarget.x : 0;
       const ty = isHover ? this.tiltTarget.y : 0;
       const tl = isHover ? 1 : 0;
-      c.tiltX += (tx - c.tiltX) * k;
-      c.tiltY += (ty - c.tiltY) * k;
-      c.lift += (tl - c.lift) * k;
+      c.tiltX += (tx - c.tiltX) * h;
+      c.tiltY += (ty - c.tiltY) * h;
+      c.lift += (tl - c.lift) * h;
       if (Math.abs(tx - c.tiltX) + Math.abs(ty - c.tiltY) + Math.abs(tl - c.lift) > 1e-3) moving = true;
       c.mesh.rotation.set(c.tiltX, c.tiltY, 0);
       c.mesh.position.z = c.lift * 0.22;
       c.mesh.scale.setScalar(1 + c.lift * 0.05);
       u.uLift.value = c.lift;
     }
-    this.cut.material.uniforms.uReveal.value = this.nameReveal;
 
-    // Which card faces the viewer.
+    // The floor appears as the ring comes down, and follows the camera a
+    // whole cell at a time, so its lines never slide.
+    const fo = this.floor.material.uniforms;
+    fo.uOpacity.value = clamp((U - 0.1) / 0.5, 0, 1);
+    this.floor.visible = fo.uOpacity.value > 0;
+    const fx = Math.round(this.camera.position.x / CELL.w) * CELL.w;
+    const fz = Math.round(this.camera.position.z / CELL.d) * CELL.d;
+    this.floor.position.set(fx, 0, fz);
+
+    // The name's knockout rides with the page.
+    const cu = this.cut.material.uniforms;
+    cu.uReveal.value = this.nameReveal;
+    if (this.cutBox) {
+      const [l, t, r, b] = this.cutBox;
+      const top = t - this.scrollY;
+      const bottom = b - this.scrollY;
+      const W = this.size.w;
+      const H = this.size.h;
+      this.cut.visible = bottom > 0 && U < 1;
+      cu.uRect.value = [(l / W) * 2 - 1, 1 - (bottom / H) * 2, (r / W) * 2 - 1, 1 - (top / H) * 2];
+    }
+
+    // Which card faces the viewer, while the ring is a ring.
     const step = TAU / n;
     const f = ((Math.round(-this.angle / step) % n) + n) % n;
     if (f !== this.front) {
@@ -454,6 +606,11 @@ export class Ring {
       this.renderer.render(this.scene, this.camera);
       this.needsFrame = false;
     }
+  }
+
+  /** Something outside changed (the scroll, the camera): draw next frame. */
+  invalidate() {
+    this.needsFrame = true;
   }
 
   /** The ring's angle in degrees, 0 to 360. */
@@ -473,6 +630,7 @@ export class Ring {
       this.hovered = null;
       return;
     }
+    // Hit-testing ignores the floor's bend; it is slight where cards are near.
     this.ray.setFromCamera(this.pointer, this.camera);
     const hits = this.ray.intersectObjects(
       this.cards.map((c) => c.mesh),
@@ -498,6 +656,7 @@ export class Ring {
   }
 
   render() {
+    this.placeCamera();
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -508,6 +667,9 @@ export class Ring {
 
 function clamp(v: number, a: number, b: number) {
   return Math.min(b, Math.max(a, v));
+}
+function mix(a: number, b: number, t: number) {
+  return a + (b - a) * t;
 }
 
 function loadImage(src: string): Promise<HTMLImageElement | null> {
@@ -535,5 +697,3 @@ function loadVideo(src: string): Promise<HTMLVideoElement | null> {
     v.src = src;
   });
 }
-
-export type { Texture };

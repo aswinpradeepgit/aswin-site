@@ -1,0 +1,64 @@
+---
+// The story: four chapters, each a zone on the floor grid. Every screen marks
+// a camera shot (data-shot) the scene glides to as that screen reaches the
+// middle of the view. Titles, paragraphs and the kept lines light up letter
+// by letter as they scroll in (data-light). All of it is plain, readable HTML;
+// with reduced motion or scripting off it is a normal page.
+//
+// Words from content.md; the four kept lines are word for word.
+---
+
+<section class="story" id="story" aria-label="The story">
+  <article class="chapter chapter--hang" id="dead-hang" aria-labelledby="ch-1">
+    <div class="chapter__screen chapter__screen--head" data-shot="hang">
+      <div class="chapter__head"><p class="chapter__n num">01</p><h2 class="chapter__title" id="ch-1" data-light>Dead hang</h2></div>
+      <div class="chapter__text">
+        <p data-light>2022. Data science associate at Belong Education. I learned Python, data analysis, machine learning and deep learning. I also tried teaching, and made YouTube tutorials.</p>
+      </div>
+    </div>
+    <div class="chapter__screen chapter__screen--line" data-shot="hang-out">
+      <p class="chapter__line" data-light>The hang is also the waiting.</p>
+    </div>
+  </article>
+
+  <article class="chapter chapter--pull" id="the-pull" aria-labelledby="ch-2">
+    <div class="chapter__screen chapter__screen--head" data-shot="pull">
+      <div class="chapter__head"><p class="chapter__n num">02</p><h2 class="chapter__title" id="ch-2" data-light>The pull</h2></div>
+      <div class="chapter__text">
+        <p data-light>About two and a half years of working and teaching: data science, machine learning and data analysis, at Belong Education and Wingy Online.</p>
+      </div>
+    </div>
+    <div class="chapter__screen chapter__screen--line" data-shot="pull-out">
+      <blockquote class="chapter__line"><p data-light>“Explaining it to others was how I actually learned it.”</p></blockquote>
+    </div>
+  </article>
+
+  <article class="chapter chapter--transition" id="the-transition" aria-labelledby="ch-3">
+    <div class="chapter__screen chapter__screen--head" data-shot="transition">
+      <div class="chapter__head"><p class="chapter__n num">03</p><h2 class="chapter__title" id="ch-3" data-light>The transition</h2></div>
+      <p class="chapter__sub">The hard part.</p>
+    </div>
+    <div class="chapter__screen chapter__screen--body" data-shot="transition-swing">
+      <div class="chapter__text">
+        <p data-light>A course in Java, system design and software engineering. Then about a year of backend engineering at IBS Software: Spring Boot microservices on a crew management platform.</p>
+        <p data-light>Next: AI engineering.</p>
+      </div>
+    </div>
+    <div class="chapter__screen chapter__screen--line" data-shot="transition-out">
+      <blockquote class="chapter__line"><p data-light>“The hard part wasn’t the code. It was staying consistent, and getting through the interviews.”</p></blockquote>
+    </div>
+  </article>
+
+  <article class="chapter chapter--lockout" id="lockout" aria-labelledby="ch-4">
+    <div class="chapter__screen chapter__screen--head" data-shot="lockout">
+      <div class="chapter__head"><p class="chapter__n num">04</p><h2 class="chapter__title" id="ch-4" data-light>Lockout</h2></div>
+      <div class="chapter__text chapter__text--pair">
+        <p data-light>For a long time I was on and off: gym, study, habits. In the last six months I got back on track. Bodybuilding and calisthenics. The muscle-up: still training it.</p>
+        <p data-light>Daily reels start soon, on a new account (<span class="slot">handle to come</span>). Using AI for online sales and audience building hasn’t started yet, so no results yet.</p>
+      </div>
+    </div>
+    <div class="chapter__screen chapter__screen--line" data-shot="lockout-out">
+      <blockquote class="chapter__line"><p data-light>“Strength is a slow build.”</p></blockquote>
+    </div>
+  </article>
+</section>

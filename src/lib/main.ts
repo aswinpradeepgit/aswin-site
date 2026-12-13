@@ -1,5 +1,5 @@
-// Boot: the clock, the loader, the ring and Lenis, all on the one frame loop,
-// kept honest to reduced motion and the pause control.
+// Boot: the clock, the loader, the scene, the story and Lenis, all on the one
+// frame loop, kept honest to reduced motion and the pause control.
 import Lenis from 'lenis';
 import { gsap } from 'gsap';
 import { onFrame } from './loop';
@@ -8,6 +8,8 @@ import { startClock } from './clock';
 import { Loader } from './loader';
 import { Ring } from './ring/ring';
 import type { CardData } from './ring/poster';
+import { LightText } from './light';
+import { cloneShot, dampShot, layout, mixShot, shotFor, type Shot } from './story/path';
 
 /** The moments, read from the page's own list: the words exist once. */
 function readCards(phone: boolean): CardData[] {
@@ -34,6 +36,12 @@ function hasWebGL() {
   }
 }
 
+const CHAPTER_NAMES: Record<string, string> = { '01': 'Dead hang', '02': 'The pull', '03': 'The transition', '04': 'Lockout' };
+const SHOT_ZONE: Record<string, string> = {
+  hang: '01', 'hang-out': '01', pull: '02', 'pull-out': '02',
+  transition: '03', 'transition-swing': '03', 'transition-out': '03', lockout: '04', 'lockout-out': '04',
+};
+
 export function boot() {
   const root = document.documentElement;
   const clockEl = document.querySelector<HTMLTimeElement>('[data-clock]');
@@ -44,7 +52,6 @@ export function boot() {
   const frameEl = document.querySelector<HTMLElement>('[data-readout-frame]');
   const labelEl = document.querySelector<HTMLElement>('[data-readout-label]');
   const angleEl = document.querySelector<HTMLElement>('[data-readout-angle]');
-  const hero = document.querySelector<HTMLElement>('.hero');
 
   if (clockEl) startClock(clockEl);
 
@@ -56,12 +63,13 @@ export function boot() {
 
   const fonts = Promise.all([
     document.fonts.load(`italic 900 100px Archivo`),
-    document.fonts.load(`500 16px Archivo`),
+    document.fonts.load(`400 16px Archivo`),
     document.fonts.load(`400 12px "JetBrains Mono"`),
   ]).catch(() => []);
   loader?.track(fonts);
 
-  // The ring, where WebGL works. Without it the name and the list carry the page.
+  // The scene, where WebGL works. Without it the name, the story and the list
+  // carry the page.
   let ring: Ring | null = null;
   if (canvas && hasWebGL()) {
     try {
@@ -72,25 +80,20 @@ export function boot() {
   }
   const painted = ring ? fonts.then(() => ring!.paint()) : Promise.resolve();
   loader?.track(painted);
+  root.classList.toggle('gl', !!ring);
   if (import.meta.env.DEV) Object.assign(window, { __site: { ring, motion } });
 
-  // The readout: which moment faces you, and where the ring stands.
-  const total = String(cards.length).padStart(2, '0');
-  if (ring) {
-    ring.onFront = (i, c) => {
-      if (frameEl) frameEl.textContent = `${String(i + 1).padStart(2, '0')}/${total}`;
-      if (labelEl) labelEl.textContent = `${c.big}, ${c.label}`;
-    };
-  }
+  // Letters that light as they scroll in. Reduced motion reads them lit.
+  const light = still ? null : new LightText(document.querySelectorAll<HTMLElement>('[data-light]'));
 
-  // Lenis, for when there is a page to scroll (phase B). The ring takes the
-  // wheel and the swipe directly, since the first screen does not scroll.
+  // Lenis smooths the scroll; the scene reads its speed.
   let lenis: Lenis | null = null;
   const apply = () => {
     root.classList.toggle('still', motion.reduced);
     if (motion.reduced) {
       lenis?.destroy();
       lenis = null;
+      light?.all();
     } else if (!lenis) {
       lenis = new Lenis({ autoRaf: false, lerp: 0.1 });
     }
@@ -103,62 +106,64 @@ export function boot() {
   apply();
   onMotionChange(apply);
   toggle?.addEventListener('click', () => setPaused(!motion.paused));
-
   onFrame((time) => lenis?.raf(time * 1000), 0);
 
   if (!ring || !canvas) {
+    onFrame(() => light?.update(window.innerHeight), 3);
     loader?.ready.then(() => loader.open());
     return;
   }
   const r = ring;
 
-  // The name: knocked out of the ring once the face is in. Where a browser
-  // cannot match the canvas text to it, the name still sits over the ring.
-  const matchName = () => {
-    if (nameText) r.matchName(nameText);
+  // The floor: each card's slot in its chapter's block.
+  const { slots, zones } = layout(cards.map((c) => c.chapter.slice(0, 2)));
+  r.setSlots(slots);
+
+  // The path: every [data-shot] screen is a stop, reached as that screen
+  // centres in the view. The hero is the first stop, at the top.
+  type Stop = { name: string; y: number; shot: Shot };
+  let stops: Stop[] = [];
+  const portrait = () => window.innerWidth / window.innerHeight < 0.8;
+  const measure = () => {
+    const vh = window.innerHeight;
+    const sy = window.scrollY;
+    const list: Stop[] = [{ name: 'hero', y: 0, shot: r.heroShot() }];
+    document.querySelectorAll<HTMLElement>('[data-shot]').forEach((el) => {
+      const shot = shotFor(el.dataset.shot ?? '', zones, portrait());
+      if (!shot) return;
+      const b = el.getBoundingClientRect();
+      list.push({ name: el.dataset.shot ?? '', y: b.top + sy + b.height / 2 - vh / 2, shot });
+    });
+    stops = list.sort((a, b) => a.y - b.y);
+    // Framing: the subject beside the text on wide screens, above it on narrow ones.
+    const w = window.innerWidth;
+    r.frameShift = w < 640 ? { x: 0, y: 0.34 } : w < 960 ? { x: 0.24, y: 0.12 } : { x: 0.34, y: 0 };
   };
 
-  // Visible only: pause the scene when the hero is off screen.
-  let onScreen = true;
-  if (hero) {
-    new IntersectionObserver(([e]) => {
-      onScreen = e.isIntersecting;
-      r.setPlaying(onScreen && motion.live);
-    }).observe(hero);
-  }
+  // The readout: which moment faces you in the hero; which chapter and where
+  // the camera stands on the floor.
+  const total = String(cards.length).padStart(2, '0');
+  let inStory = false;
+  let front: [number, CardData] = [0, cards[0]];
+  const showFront = () => {
+    const [i, c] = front;
+    if (frameEl) frameEl.textContent = `${String(i + 1).padStart(2, '0')}/${total}`;
+    if (labelEl) labelEl.textContent = `${c.big}, ${c.label}`;
+  };
+  r.onFront = (i, c) => {
+    front = [i, c];
+    if (!inStory) showFront();
+  };
 
-  // The hand. Wheel and vertical swipes push the spin; a horizontal drag turns
-  // it directly and lets go with inertia; hover tilts a card.
+  // The hand: a horizontal drag turns the ring while it is a ring, and lets go
+  // with inertia; hover tilts a card, on the ring or on the floor.
   const interactive = () => !motion.reduced;
-  window.addEventListener(
-    'wheel',
-    (e) => {
-      if (!interactive()) return;
-      const d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
-      r.impulse(d);
-    },
-    { passive: true },
-  );
-  let touchY = 0;
-  window.addEventListener('touchstart', (e) => (touchY = e.touches[0]?.clientY ?? 0), { passive: true });
-  window.addEventListener(
-    'touchmove',
-    (e) => {
-      if (!interactive() || r.dragging) return;
-      const y = e.touches[0]?.clientY ?? 0;
-      r.impulse((touchY - y) * 1.6);
-      touchY = y;
-    },
-    { passive: true },
-  );
-
   let lastX = 0;
   let lastT = 0;
-  let startX = 0;
   canvas.addEventListener('pointerdown', (e) => {
-    if (!interactive() || e.button !== 0) return;
+    if (!interactive() || e.button !== 0 || r.unroll > 0.05) return;
     r.dragging = true;
-    startX = lastX = e.clientX;
+    lastX = e.clientX;
     lastT = performance.now();
     canvas.setPointerCapture(e.pointerId);
     canvas.classList.add('is-dragging');
@@ -178,21 +183,68 @@ export function boot() {
     // A hand that stopped before letting go lets go of nothing.
     if (performance.now() - lastT > 90) r.spin = 0;
     if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
-    void startX;
   };
   canvas.addEventListener('pointerup', release);
   canvas.addEventListener('pointercancel', release);
   canvas.addEventListener('pointerleave', () => r.pointerLeave());
 
-  // The loop: the ring, then the readout's angle a few times a second.
+  // The loop. The scroll is damped once more on top of Lenis, so the camera
+  // glides with weight; everything on the path reads that one value.
+  const ease = gsap.parseEase('power2.inOut');
+  const target = cloneShot(r.heroShot());
+  let ys = window.scrollY;
   let readTick = 0;
+  let lastY = -1;
   onFrame((_, dt) => {
-    if (!onScreen || motion.reduced) return;
+    if (motion.reduced) return;
+    const y = window.scrollY;
+    const vh = window.innerHeight;
+    ys += (y - ys) * (1 - Math.exp(-6 * dt));
+    if (Math.abs(y - ys) < 0.1) ys = y;
+
+    // Where on the path.
+    if (stops.length > 1) {
+      let i = 0;
+      while (i < stops.length - 2 && ys >= stops[i + 1].y) i++;
+      const a = stops[i];
+      const b = stops[i + 1];
+      const t = Math.min(1, Math.max(0, (ys - a.y) / Math.max(1, b.y - a.y)));
+      mixShot(a.shot, b.shot, ease(t), target);
+      // The ring comes down over the way to the first chapter.
+      const first = stops[1].y;
+      r.unroll = Math.min(1, Math.max(0, (ys - vh * 0.06) / Math.max(1, first * 0.9 - vh * 0.06)));
+      const nowStory = r.unroll > 0.5;
+      const zone = SHOT_ZONE[(ys - a.y < b.y - ys ? a : b).name];
+      if (nowStory !== inStory || (nowStory && zone && labelEl && labelEl.textContent !== CHAPTER_NAMES[zone])) {
+        inStory = nowStory;
+        if (inStory && zone) {
+          if (frameEl) frameEl.textContent = `${zone}/04`;
+          if (labelEl) labelEl.textContent = CHAPTER_NAMES[zone];
+        } else showFront();
+      }
+    }
+    dampShot(r.shot, target, 5, dt);
+    r.scrollY = y;
+    if (lenis && r.unroll < 1) r.scrollPush(lenis.velocity);
+    if (y !== lastY) {
+      r.invalidate();
+      light?.update(vh);
+      lastY = y;
+    } else if (Math.abs(r.shot.dist - target.dist) + Math.abs(r.shot.yaw - target.yaw) > 1e-4) {
+      r.invalidate();
+    }
+
     r.frame(dt, motion.live);
+
     readTick += dt;
     if (angleEl && readTick > 0.08) {
       readTick = 0;
-      angleEl.textContent = `${r.degrees.toFixed(1).padStart(5, '0')}°`;
+      if (inStory) {
+        const p = r.camera.position;
+        angleEl.textContent = `x ${fmt(p.x)} z ${fmt(p.z)}`;
+      } else {
+        angleEl.textContent = `${r.degrees.toFixed(1).padStart(5, '0')}°`;
+      }
     }
   }, 2);
 
@@ -201,7 +253,7 @@ export function boot() {
   let frames = 0;
   let settle = 0;
   onFrame((_, dt) => {
-    if (!onScreen || !motion.live) return;
+    if (!motion.live) return;
     settle += dt;
     if (settle < 3) return;
     acc += dt;
@@ -213,17 +265,24 @@ export function boot() {
     if (avg > 1 / 48 && r.pixelRatio > 1) r.setPixelRatio(Math.max(1, r.pixelRatio - 0.25));
   }, 5);
 
-  // The entrance. Reduced motion gets the ring at rest, in one frame.
+  // The name: knocked out of the ring once the face is in. Where a browser
+  // cannot match the canvas text to it, the name still sits over the ring.
+  const matchName = () => {
+    if (nameText) r.matchName(nameText);
+  };
   const show = () => {
     canvas.classList.add('is-live');
+    measure();
     matchName();
   };
 
   if (still) {
+    // Reduced motion: the ring at rest, in one frame, and a plain page.
     painted.then(() => {
       r.intro = 1;
       r.angle = -0.18;
       show();
+      r.shot = r.heroShot();
       r.frame(0, false);
       r.render();
     });
@@ -233,9 +292,10 @@ export function boot() {
     // Land the entrance on the first moment, facing the viewer.
     r.angle = 0.5;
     r.nameReveal = 0;
+    lenis?.stop();
     gsap.set(nameText, { clipPath: 'inset(-20% 100% -20% -5%)' });
     gsap.set('.bar', { yPercent: -100 });
-    gsap.set('.hero__foot > *', { opacity: 0, y: 16 });
+    gsap.set('.hero__foot > *, .readout', { opacity: 0, y: 16 });
     Promise.all([painted, loader?.ready]).then(() => {
       show();
       const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
@@ -257,23 +317,34 @@ export function boot() {
         0.55,
       );
       tl.to('.bar', { yPercent: 0, duration: 1 }, 1.2);
-      tl.to('.hero__foot > *', { opacity: 1, y: 0, duration: 1, stagger: 0.08 }, 1.35);
-      tl.add(() => r.setPlaying(motion.live), 1.4);
+      tl.to('.hero__foot > *, .readout', { opacity: 1, y: 0, duration: 1, stagger: 0.08 }, 1.35);
+      tl.add(() => {
+        r.setPlaying(motion.live);
+        lenis?.start();
+      }, 1.4);
     });
   }
 
-  // Resize: refit the camera and re-match the name once the window settles.
-  // Height-only changes on phones (the toolbar) only refit.
+  // Layout changes (fonts, resize, the list): re-measure the path and the name.
   let timer = 0;
-  window.addEventListener('resize', () => {
+  const relayout = () => {
     window.clearTimeout(timer);
     timer = window.setTimeout(() => {
       r.resize();
+      measure();
       matchName();
       if (motion.reduced) {
+        r.shot = r.heroShot();
         r.frame(0, false);
         r.render();
       }
     }, 120);
-  });
+  };
+  window.addEventListener('resize', relayout);
+  new ResizeObserver(relayout).observe(document.body);
+}
+
+function fmt(v: number) {
+  const s = Math.abs(v).toFixed(1).padStart(4, '0');
+  return v < 0 ? `−${s}` : ` ${s}`;
 }

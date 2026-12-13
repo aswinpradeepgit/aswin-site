@@ -5,6 +5,7 @@ import Base from '../layouts/Base.astro';
 import Loader from '../components/Loader.astro';
 import Corners from '../components/Corners.astro';
 import Hero from '../components/Hero.astro';
+import Story from '../components/Story.astro';
 import Moments, { type MomentWithMedia } from '../components/Moments.astro';
 import { moments } from '../content/moments';
 
@@ -25,8 +26,11 @@ const items: MomentWithMedia[] = moments.map((m) => {
 <Base>
   <Loader />
   <Corners />
+  <!-- The scene: the ring in the hero, the floor under the story. Fixed behind the page. -->
+  <canvas class="ring" data-ring aria-hidden="true"></canvas>
   <main id="main">
     <Hero />
+    <Story />
     <Moments items={items} />
   </main>
 </Base>

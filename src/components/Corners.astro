@@ -1,6 +1,8 @@
 ---
 // The thin-ruled bar across the top: the wordmark on the left, the live
 // Kerala clock on the right. With scripting off the clock shows its zone only.
+// The readout in the lower corner: the card facing you on the ring, then the
+// chapter and where the camera stands on the floor.
 ---
 
 <header class="bar">
@@ -11,3 +13,8 @@
     <span class="clock__zone">IST</span>
   </p>
 </header>
+<p class="readout" data-readout aria-hidden="true">
+  <span class="readout__frame num" data-readout-frame>01/12</span>
+  <span class="readout__label" data-readout-label>2022, Dead hang</span>
+  <span class="readout__angle num" data-readout-angle>000.0°</span>
+</p>

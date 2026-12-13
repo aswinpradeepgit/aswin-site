@@ -1,12 +1,14 @@
-/* Hallmark · shape: Orbit, one load-bearing first screen (phase A) · genre: atmospheric · theme: custom · job: join · idea: "a life as a ring of moments turning in space" · vibe: "heavy, kinetic, nocturnal, a slow orbit under hard type"
- * paper: oklch(14.5% 0.009 50) · accent: oklch(66% 0.175 44) burnt orange · display: Archivo, wght 900, wdth 62, true italic · body: Archivo · outlier: JetBrains Mono, figures only (the clock, the loader count, frame numbers, angles) · hero: Orbit, the name laid over a turning ring of poster cards, the ring knocked back from every letter by a halo of paper · nav: a thin-ruled bar, wordmark left, live Kerala clock right · footer: none until phase C · imagery: designed posters of real moments, painted from the page's own list, replaced by Aswin's photos and clips dropped into public/moments · signature: the ring of moments turning behind the name, spun by scroll and drag
+/* Hallmark · shape: Orbit, a first screen then four chapters over a floor (phase B) · genre: atmospheric · theme: custom · job: join · idea: "a life as a ring of moments turning in space" · vibe: "heavy, kinetic, nocturnal, a slow orbit under hard type"
+ * paper: oklch(14.5% 0.009 50) · accent: oklch(66% 0.175 44) burnt orange · display: Archivo, wght 900, wdth 62, true italic · body: Archivo · outlier: JetBrains Mono, figures only (the clock, the loader count, frame numbers, angles) · hero: Orbit, the name laid over a turning ring of poster cards, the ring knocked back from every letter by a halo of paper · nav: a thin-ruled bar, wordmark left, live Kerala clock right · footer: none until phase C · story: the ring unrolls onto an endless ruled floor, each chapter a block of its cards; titles and kept lines light letter by letter as the camera glides between them, the transition flown low, swung and rolled · imagery: designed posters of real moments, painted from the page's own list, replaced by Aswin's photos and clips dropped into public/moments · signature: the ring of moments turning behind the name, spun by scroll and drag
  * axes: dark/display-condensed/warm · posture: restrained, the accent is the action, the focus ring, the loader fill and two of twelve posters · contrast: pass · fold: pass · hero-review: in-thread · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H5 E4 S4 R4 V5 · weakest: E, the first build let front cards pass over the name (73); the name now sits over the ring and the canvas clears a halo under each letter, matched to the text by measurement */
 /* Hallmark · waive 38ii · the one display head is set in Archivo's true italic, declared once in --display-style, font-synthesis none · the italic leans the name into the ring's turn */
 /* Hallmark · waive 6b · the name sits on the ring's axis by design, the sentence and the action hold the lower left, the readout the lower right · the ring turns around the name */
+/* Hallmark · waive 44a · the ring fills the hero from a fixed canvas behind the page, so the measured box (the name and the foot) leaves out the hero's real content · the name sits on the ring's centre and the sentence and action on its lower edge, as approved in phase A */
 /* Hallmark · waive 28b · a moment's clip lives in the moments list, below the fold and never the LCP, and exists only once Aswin drops one into public/moments · the ring plays the clip itself */
-/* Hallmark · dismissed 58 · the 94 words are the twelve moments as a poster grid, shown only with scripting off or reduced motion, under the first screen; phase B turns them into the chapters */
-/* Hallmark · dismissed 77 · phase A is one screen by the brief; the chapters, Spot me and the footer arrive in phases B and C */
+/* Hallmark · dismissed 58 · the count reads two chapter screens at once in a static full-page capture; in the browser each screen holds one title, one block of words or one kept line, and the chapters' body copy runs 40 to 60 words */
+/* Hallmark · dismissed 77 · the page is the hero and four chapters of two or three screens each, built as one section; Spot me and the footer arrive in phase C */
+/* Hallmark · dismissed F17 · a kept line is held to a left column of 18 characters so its chapter's cards sit beside it on the floor; the quote is three or four short display lines by design */
 /* Hallmark · dismissed 28a · the list's pictures sit under the first screen, and only with scripting off or reduced motion; the ring paints the LCP */
 @import "tailwindcss";
 @import "./tokens.css";
@@ -89,6 +91,8 @@ body {
   gap: var(--space-md);
   padding-inline: var(--edge);
   border-bottom: var(--rule-hair) solid var(--color-rule);
+  /* The frame's top edge: the story's words pass under it, never through the wordmark. */
+  background: var(--color-paper);
 }
 
 .wordmark {
@@ -159,9 +163,9 @@ body {
 .name__line { display: inline-block; }
 
 .ring {
-  position: absolute; inset: 0;
+  position: fixed; inset: 0 0 auto 0;
   z-index: var(--z-base);
-  width: 100%; height: 100%;
+  width: 100%; height: 100lvh;
   display: block;
   touch-action: pan-y;
   cursor: grab;
@@ -169,6 +173,8 @@ body {
 .ring.is-dragging { cursor: grabbing; }
 .ring.is-over-card { cursor: pointer; }
 .no-js .ring, .ring:not(.is-live) { visibility: hidden; }
+/* Reduced motion: the ring is a still picture behind the hero, and scrolls away with it. */
+.still .ring { position: absolute; height: 100svh; min-height: 34rem; cursor: auto; }
 
 .hero__foot {
   position: absolute; inset: auto 0 0 0;
@@ -216,8 +222,13 @@ body {
 
 .hero__aside { display: grid; justify-items: end; gap: var(--space-xs); }
 
-/* What is in front of the ring right now: frame, moment, angle. */
+/* The lower corner: the card in front of the ring, then the chapter and the
+   camera's place on the floor. It sits over the pause control in the hero. */
 .readout {
+  position: fixed;
+  right: var(--edge);
+  bottom: calc(var(--space-xl) + 44px + var(--space-xs));
+  z-index: var(--z-sticky);
   display: grid;
   grid-template-columns: auto auto auto;
   align-items: baseline;
@@ -252,6 +263,102 @@ body {
 .motion-toggle:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; transition: none; }
 .motion-toggle:disabled { opacity: 0.55; cursor: not-allowed; }
 .no-js .motion-toggle, .still .motion-toggle { display: none; }
+
+/* ---------- The story ---------- */
+
+/* Four chapters over the floor. The text is the page's; the scene frames each
+   chapter's cards beside it. The layer lets the pointer through to the cards. */
+.story {
+  position: relative;
+  z-index: var(--z-raised);
+  container-type: inline-size;
+  pointer-events: none;
+}
+
+.chapter__screen {
+  min-height: 100svh;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: var(--space-xl);
+  padding: calc(var(--bar-height) + var(--space-xl)) var(--edge) var(--space-2xl);
+}
+.chapter__screen--head { align-content: space-between; }
+/* With no scene (scripting off, WebGL missing or reduced motion) the story is a
+   plain page: the screens close up and read straight down. */
+.no-js .chapter__screen, .still .chapter__screen, html:not(.gl) .chapter__screen { min-height: 0; padding-block: var(--space-xl); }
+.no-js .chapter__screen--head, .still .chapter__screen--head, html:not(.gl) .chapter__screen--head { padding-top: var(--section-gap-s); }
+.no-js .story, .still .story, html:not(.gl) .story { pointer-events: auto; }
+
+/* A title fills the width, heavy and leaning. A halo of paper painted under
+   each letter keeps it clear of any card passing behind. */
+.chapter__title,
+.chapter__line {
+  font-family: var(--font-display);
+  font-weight: var(--display-wght);
+  font-stretch: var(--display-wdth);
+  font-style: var(--display-style);
+  text-transform: uppercase;
+  line-height: 1;
+  letter-spacing: var(--tracking-display);
+  color: var(--color-ink);
+  -webkit-text-stroke: 0.09em var(--color-paper);
+  paint-order: stroke fill;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+.chapter__title { font-size: var(--text-chapter); max-width: 100%; text-wrap: balance; }
+/* The chapter's number: a frame figure set beside its title, not inside it. */
+.chapter__head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-xs); max-width: 100%; }
+.chapter__n {
+  padding-top: 0.6em;
+  font-size: var(--text-xs);
+  line-height: 1.2;
+  color: var(--color-ink-2);
+}
+.chapter__sub {
+  margin-top: calc(-1 * var(--space-lg));
+  font-size: var(--text-lead);
+  color: var(--color-ink-2);
+  -webkit-text-stroke: 0.25em var(--color-paper);
+  paint-order: stroke fill;
+}
+
+.chapter__line { font-size: var(--text-line); max-width: 18ch; text-wrap: balance; }
+blockquote.chapter__line { margin: 0; }
+
+/* The words: a caption block on its own paper, under a thin rule. */
+.chapter__text {
+  display: grid;
+  gap: var(--space-md);
+  max-width: 34rem;
+  padding: var(--space-md) var(--space-lg) var(--space-lg) 0;
+  border-top: var(--rule-hair) solid var(--color-rule);
+  background: var(--color-paper);
+  pointer-events: auto;
+}
+.chapter__text p {
+  max-width: 46ch;
+  font-size: var(--text-lead);
+  line-height: 1.45;
+  color: var(--color-ink);
+}
+.chapter__text--pair { max-width: 44rem; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-lg); }
+.chapter__text--pair p { font-size: var(--text-md); line-height: 1.55; }
+
+/* A slot for what is still to come. */
+.slot {
+  display: inline-block;
+  padding: 0 var(--space-2xs);
+  border: var(--rule-hair) dashed var(--color-muted);
+  color: var(--color-ink-2);
+  font-size: 0.875em;
+  line-height: 1.3;
+}
+
+/* The letters, split for the light-up. Words never break inside. */
+.lit__w { display: inline-block; white-space: nowrap; }
+.still .lit__c, .no-js .lit__c { opacity: 1 !important; }
 
 /* ---------- The moments, as a list ---------- */
 
@@ -309,6 +416,7 @@ body {
 
 @media (max-width: 60rem) {
   .moments__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chapter__text--pair { grid-template-columns: minmax(0, 1fr); max-width: 34rem; }
   .readout { grid-template-columns: auto auto; }
   .readout__angle { display: none; }
 }
@@ -323,6 +431,9 @@ body {
   .readout { display: none; }
   .clock__place { display: none; }
   .moments__list { grid-template-columns: minmax(0, 1fr); }
+  .chapter__screen { padding-bottom: var(--space-xl); }
+  .chapter__text { padding-right: 0; }
+  .chapter__text p { font-size: var(--text-md); }
   .moment { aspect-ratio: auto; min-height: 22rem; }
 }
 

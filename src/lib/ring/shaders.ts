@@ -4,14 +4,68 @@
 // moves it on screen); red and blue split slightly toward the screen's edges
 // and with speed. Output is premultiplied alpha.
 
+// The bend: on the floor the world curves away from the camera like the
+// surface of a planet, so the grid reads as endless. Cards share it, so they
+// stay on the floor as it falls away.
+const bend = /* glsl */ `
+  uniform float uBend;
+  vec4 bendWorld(vec4 w) {
+    vec2 d = w.xz - cameraPosition.xz;
+    w.y -= uBend * dot(d, d);
+    return w;
+  }
+`;
+
 export const cardVertex = /* glsl */ `
+  ${bend}
+  uniform vec3 uFocus;      // on the floor: where the camera is looking
   varying vec2 vUv;
   varying float vDepth;
+  varying float vFocus;
   void main() {
     vUv = uv;
-    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    vec4 w0 = modelMatrix * vec4(position, 1.0);
+    vFocus = distance(w0.xz, uFocus.xz);
+    vec4 w = bendWorld(w0);
+    vec4 mv = viewMatrix * w;
     vDepth = -mv.z;
     gl_Position = projectionMatrix * mv;
+  }
+`;
+
+// The floor: hairlines on the cell grid, fading to the paper with distance.
+export const floorVertex = /* glsl */ `
+  ${bend}
+  varying vec3 vWorld;
+  varying float vDist;
+  void main() {
+    vec4 w = modelMatrix * vec4(position, 1.0);
+    vWorld = w.xyz;
+    vDist = distance(w.xz, cameraPosition.xz);
+    w = bendWorld(w);
+    gl_Position = projectionMatrix * viewMatrix * w;
+  }
+`;
+
+export const floorFragment = /* glsl */ `
+  precision highp float;
+  uniform vec3 uLine;
+  uniform vec2 uCell;
+  uniform vec2 uFade;
+  uniform float uOpacity;
+  varying vec3 vWorld;
+  varying float vDist;
+  void main() {
+    vec2 g = vWorld.xz / uCell;
+    vec2 w = fwidth(g);
+    // Distance to the nearest line, in pixels: a 1px hairline at any depth.
+    vec2 l = abs(fract(g - 0.5) - 0.5) / max(w, vec2(1e-5));
+    float line = 1.0 - min(min(l.x, l.y), 1.0);
+    // Far cells shrink under a pixel; fade them before they shimmer.
+    float fine = 1.0 - smoothstep(0.25, 0.6, max(w.x, w.y));
+    float fade = 1.0 - smoothstep(uFade.x, uFade.y, vDist);
+    float a = line * fine * fade * uOpacity;
+    gl_FragColor = vec4(uLine * a, a);
   }
 `;
 
@@ -26,11 +80,13 @@ export const cardFragment = (taps: number) => /* glsl */ `
   uniform float uChroma;    // red and blue offset, in card widths
   uniform float uAlpha;
   uniform float uLift;      // hover: 0 to 1
-  uniform vec2 uDepth;      // near and far, for the falloff
+  uniform vec3 uDepth;      // near, far, and the light left at far
+  uniform vec3 uFocusFall;  // on the floor: lit radius, dark radius, how much
   uniform vec2 uResolution;
   uniform vec3 uPaper;
   varying vec2 vUv;
   varying float vDepth;
+  varying float vFocus;
 
   vec3 cardAt(vec2 uv, out float inside) {
     inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
@@ -81,7 +137,9 @@ export const cardFragment = (taps: number) => /* glsl */ `
 
     // Distance and the back face take light away; a hovered card gets it back.
     float far = smoothstep(uDepth.x, uDepth.y, vDepth);
-    float light = mix(1.0, 0.38, far);
+    float light = mix(1.0, uDepth.z, far);
+    // On the floor only the chapter in view is lit; the others wait in the dark.
+    light *= 1.0 - uFocusFall.z * smoothstep(uFocusFall.x, uFocusFall.y, vFocus);
     if (!gl_FrontFacing) light *= 0.5;
     light = mix(light, 1.0, uLift * 0.6);
     // Fade toward the paper, not toward black, so depth reads as air.

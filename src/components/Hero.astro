@@ -1,15 +1,13 @@
 ---
-// The first screen. The name is real text, laid over the ring; the ring's
-// canvas clears a halo of paper around every letter, so cards pass behind the
-// name and never under its ink. The foot holds
-// the one sentence, the action, a live readout of the card in front, and the
-// pause control the turning ring needs.
+// The first screen. The name is real text, laid over the ring; the scene's
+// canvas (fixed behind the page, see index.astro) clears a halo of paper
+// around every letter, so cards pass behind the name and never under its ink. The foot holds
+// the one sentence, the action and the pause control the turning ring needs.
 const email = 'aswinpradeep15@gmail.com';
 ---
 
 <section class="hero" id="top" aria-labelledby="hero-name">
   <h1 class="name" id="hero-name" data-name><span class="name__text" data-name-text><span class="name__line" data-name-line>ASWIN</span> <span class="name__line" data-name-line>PRADEEP</span></span></h1>
-  <canvas class="ring" data-ring aria-hidden="true"></canvas>
 
   <div class="hero__foot">
     <div class="hero__say">
@@ -17,11 +15,6 @@ const email = 'aswinpradeep15@gmail.com';
       <a class="btn" href={`mailto:${email}`}>Say hi</a>
     </div>
     <div class="hero__aside">
-      <p class="readout" data-readout aria-hidden="true">
-        <span class="readout__frame num" data-readout-frame>01/12</span>
-        <span class="readout__label" data-readout-label>2022, Dead hang</span>
-        <span class="readout__angle num" data-readout-angle>000.0°</span>
-      </p>
       <button class="motion-toggle" type="button" data-motion-toggle aria-pressed="false">Pause motion</button>
     </div>
   </div>
