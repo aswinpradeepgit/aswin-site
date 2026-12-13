@@ -103,6 +103,8 @@ export const cardFragment = (taps: number) => /* glsl */ `
   uniform vec3 uFocusFall;  // on the floor: lit radius, dark radius, how much
   uniform vec2 uResolution;
   uniform vec3 uPaper;
+  uniform vec3 uAccent;
+  uniform float uRing;      // the keyboard's focus ring, 0 to 1
   varying vec2 vUv;
   varying float vDepth;
   varying float vFocus;
@@ -163,6 +165,13 @@ export const cardFragment = (taps: number) => /* glsl */ `
     light = mix(light, 1.0, uLift * 0.6);
     // Fade toward the paper, not toward black, so depth reads as air.
     col = mix(uPaper * a, col, light);
+
+    // The keyboard's focus ring: an accent frame just inside the card's edge.
+    vec2 cu = vec2((vUv.x - 0.5) * (1.0 + 2.0 * uMargin) + 0.5, vUv.y);
+    float e = min(min(cu.x, 1.0 - cu.x), min(cu.y, 1.0 - cu.y) * 1.3333);
+    float ring = uRing * step(0.0, e) * (1.0 - step(0.024, e));
+    col = mix(col, uAccent, ring);
+    a = max(a, ring);
 
     a *= uAlpha;
     gl_FragColor = vec4(col * uAlpha, a);

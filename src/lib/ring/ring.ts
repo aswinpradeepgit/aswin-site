@@ -83,6 +83,7 @@ const _q = new Quaternion();
 const _s = new Vector3();
 const _floorQ = new Quaternion().setFromEuler(new Euler(-Math.PI / 2, 0, 0));
 const _look = new Vector3();
+const _ndc = new Vector2();
 
 export class Ring {
   readonly renderer: WebGLRenderer;
@@ -125,6 +126,11 @@ export class Ring {
   /** The page's scroll, for the name's knockout. */
   scrollY = 0;
   hovered: Card | null = null;
+  /** The card the keyboard is on (its focus ring shows), or -1. */
+  focused = -1;
+  /** 0 to 1: a card is open; the ring slows almost to a stop. */
+  calm = 0;
+  private bendNow = 0;
   dragging = false;
   onFront: (i: number, card: CardData) => void = () => {};
 
@@ -162,6 +168,7 @@ export class Ring {
 
     const geo = new PlaneGeometry(CARD_W * (1 + 2 * MARGIN), CARD_H);
     const paper = tokenRgb01('--color-paper', { l: 0.177, c: 0.014, h: 169.6 });
+    const accent = tokenRgb01('--color-accent', { l: 0.929, c: 0.221, h: 124.4 });
     const frag = cardFragment(opts.phone ? 5 : 9);
 
     data.forEach((d, i) => {
@@ -190,6 +197,8 @@ export class Ring {
           uBend: { value: 0 },
           uFocus: { value: new Vector3() },
           uFocusFall: { value: [4.5, 9, 0] },
+          uAccent: { value: accent },
+          uRing: { value: 0 },
         },
         transparent: true,
         depthWrite: false,
@@ -542,7 +551,8 @@ export class Ring {
     this.placeCamera();
     // Hover: the ring eases to a stop under a card the cursor rests on.
     this.hover();
-    const target = live && !this.hovered && !this.dragging ? this.driveTarget * (1 - U) : 0;
+    const kbd = this.focused >= 0 && U < 0.5;
+    const target = live && !this.hovered && !this.dragging && !kbd ? this.driveTarget * (1 - U) * (1 - 0.85 * this.calm) : 0;
     this.drive += (target - this.drive) * Math.min(1, dt * 3);
     if (!this.dragging) {
       this.spin *= Math.exp(-this.damping * dt);
@@ -550,6 +560,15 @@ export class Ring {
     }
     const speed = this.idle * this.drive + (this.dragging ? 0 : this.spin);
     this.angle += speed * dt;
+    // The keyboard brings its card round to the front.
+    if (kbd && !this.dragging) {
+      const n0 = this.cards.length;
+      let d = (-(this.focused / n0) * TAU - this.angle) % TAU;
+      if (d > Math.PI) d -= TAU;
+      if (d < -Math.PI) d += TAU;
+      this.angle += d * (1 - Math.exp(-5 * dt));
+      if (Math.abs(d) > 1e-4) this.needsFrame = true;
+    }
 
     // The entrance: the ring rises from edge-on and spins into place.
     const e = this.intro;
@@ -571,6 +590,7 @@ export class Ring {
     const far = mix(d0 + this.radius, 24, U);
     const floorLight = mix(0.38, 0, U);
     const bend = BEND * U;
+    this.bendNow = bend;
 
     // The plate drop: the ring runs out at 7 units a second and loses its
     // height as it goes; three seconds and it is gone.
@@ -621,7 +641,8 @@ export class Ring {
 
       // Hover tilt, damped toward its target.
       const h = Math.min(1, dt * 9);
-      const isHover = this.hovered === c;
+      u.uRing.value = this.focused === i ? 1 : 0;
+      const isHover = this.hovered === c || this.focused === i;
       const tx = isHover ? this.tiltTarget.x : 0;
       const ty = isHover ? this.tiltTarget.y : 0;
       const tl = isHover ? 1 : 0;
@@ -670,6 +691,71 @@ export class Ring {
       this.renderer.render(this.scene, this.camera);
       this.needsFrame = false;
     }
+  }
+
+  /** The index of a card by its moment's id, or -1 when it is not in the scene. */
+  indexOf(id: string) {
+    return this.cards.findIndex((c) => c.data.id === id);
+  }
+
+  /** The poster a card carries, to show on the open card's front. */
+  posterCanvas(i: number): HTMLCanvasElement | null {
+    const t = this.cards[i]?.mesh.material.uniforms.uMap.value as CanvasTexture | null;
+    return (t?.image as HTMLCanvasElement) ?? null;
+  }
+
+  /** The card under a point on screen, facing the viewer, or -1. */
+  pick(x: number, y: number) {
+    const r = this.canvas.getBoundingClientRect();
+    _ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+    this.ray.setFromCamera(_ndc, this.camera);
+    for (const h of this.ray.intersectObjects(this.cards.map((c) => c.mesh), false)) {
+      const i = this.cards.findIndex((c) => c.mesh === h.object);
+      if (i < 0 || !h.uv || !this.cards[i].mesh.visible) continue;
+      const ux = (h.uv.x - 0.5) * (1 + 2 * MARGIN) + 0.5;
+      if (ux < 0 || ux > 1) continue;
+      const normal = h.face?.normal.clone().transformDirection(h.object.matrixWorld);
+      if (normal && normal.dot(this.ray.ray.direction) > 0) continue;
+      return i;
+    }
+    return -1;
+  }
+
+  /** A card is open as a page element: the scene's copy steps out of sight. */
+  setHidden(i: number, hidden: boolean) {
+    const c = this.cards[i];
+    if (!c) return;
+    c.mesh.visible = !hidden;
+    this.needsFrame = true;
+  }
+
+  /** Whether a card's centre is on screen now. */
+  onScreen(i: number) {
+    const c = this.cards[i];
+    if (!c) return false;
+    _p.setFromMatrixPosition(c.holder.matrixWorld).project(this.camera);
+    return Math.abs(_p.x) < 0.85 && Math.abs(_p.y) < 0.85 && _p.z < 1;
+  }
+
+  /**
+   * Where a card is, as the page would draw it: its pose in the camera's
+   * frame (world units, the floor's bend applied) and the projection a CSS
+   * perspective needs to put an element exactly over it.
+   */
+  cardView(i: number, out: Matrix4) {
+    const c = this.cards[i];
+    c.holder.updateMatrixWorld(true);
+    _m.copy(c.mesh.matrixWorld);
+    const e = _m.elements;
+    const dx = e[12] - this.camera.position.x;
+    const dz = e[14] - this.camera.position.z;
+    e[13] -= this.bendNow * (dx * dx + dz * dz);
+    out.multiplyMatrices(this.camera.matrixWorldInverse, _m);
+    const { w, h } = this.size;
+    const P = h / 2 / Math.tan((this.camera.fov * Math.PI) / 360);
+    const sx = this.frameShift.x * this.shot.frame;
+    const sy = this.frameShift.y * this.shot.frame;
+    return { P, cx: w / 2 + (sx * w) / 2, cy: h / 2 - (sy * h) / 2, w, h, cardW: CARD_W };
   }
 
   /** The ring's width on screen in the hero, in CSS pixels, at its centre's depth. */

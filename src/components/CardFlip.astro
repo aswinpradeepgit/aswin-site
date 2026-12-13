@@ -1,0 +1,31 @@
+---
+// The open card. A card clicked in the scene (or opened from the keyboard)
+// flies here from its exact place, full size, and turns over: its front is
+// the poster, its back the moment's story as real text. Filled and run by
+// src/lib/flip.ts; hidden until then, and never shown without the scene.
+---
+
+<div class="flip" data-flip hidden>
+  <div class="flip__scrim" data-flip-scrim></div>
+  <div class="flip__stage" data-flip-stage>
+    <div class="flip__card" data-flip-card role="dialog" aria-modal="true" aria-labelledby="flip-title" aria-describedby="flip-story">
+      <div class="flip__inner" data-flip-inner>
+        <div class="flip__face flip__front" aria-hidden="true">
+          <canvas class="flip__poster" data-flip-poster></canvas>
+        </div>
+        <div class="flip__face flip__back">
+          <div class="flip__top">
+            <p class="flip__chapter" data-flip-chapter></p>
+            <p class="flip__n num" data-flip-n></p>
+          </div>
+          <h2 class="flip__title" id="flip-title">
+            <span class="flip__big" data-flip-big></span>
+            <span class="flip__label" data-flip-label></span>
+          </h2>
+          <p class="flip__story" id="flip-story" data-flip-story></p>
+          <button class="flip__close" type="button" data-flip-close>Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,8 +1,10 @@
 ---
 // The moments as a real list. It is the ring's source: the posters are painted
 // from these items, so the words exist once. Screen readers and search read it
-// always; it shows as a page of posters with scripting off or reduced motion,
-// and steps out of sight while the ring is live (Phase B makes it the story).
+// always; it shows as a page of posters, each with its story, with scripting
+// off, without WebGL or with reduced motion. While the scene is live it steps
+// out of sight, and each item's button is how the keyboard reaches its card:
+// focus one and the card shows its focus ring; Enter flips it open.
 import type { Moment } from '../content/moments';
 
 export type MomentWithMedia = Moment & { media?: { src: string; kind: 'image' | 'video' } };
@@ -33,6 +35,8 @@ const { items } = Astro.props;
           <h3 class="moment__big">{m.big}</h3>
           <p class="moment__label">{m.label}</p>
           <p class="moment__detail">{m.detail}</p>
+          <p class="moment__story">{m.story}</p>
+          <button class="moment__open" type="button" data-open aria-haspopup="dialog">Read the story<span class="visually-hidden">: {m.big}, {m.label}</span></button>
           <span class="moment__n num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
         </li>
       ))}

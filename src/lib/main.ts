@@ -9,6 +9,7 @@ import { Loader } from './loader';
 import { Ring } from './ring/ring';
 import type { CardData } from './ring/poster';
 import { LightText } from './light';
+import { CardFlip } from './flip';
 import { cloneShot, dampShot, layout, mixShot, shotFor, type Shot } from './story/path';
 
 /** The moments, read from the page's own list: the words exist once. */
@@ -158,6 +159,48 @@ export function boot() {
   // The hand: a horizontal drag turns the ring while it is a ring, and lets go
   // with inertia; hover tilts a card, on the ring or on the floor.
   const interactive = () => !motion.reduced;
+
+  // The card flip: a click on a card (not the end of a drag) opens it.
+  const flip = new CardFlip(r, { lock: (on) => (on ? lenis?.stop() : lenis?.start()) });
+  const itemFor = (id: string) => document.querySelector<HTMLElement>(`[data-moment="${id}"]`);
+  let down = { x: 0, y: 0, t: 0 };
+  canvas.addEventListener('pointerdown', (e) => {
+    down = { x: e.clientX, y: e.clientY, t: performance.now() };
+  });
+  canvas.addEventListener('click', (e) => {
+    if (!interactive() || flip.isOpen || r.intro < 1) return;
+    if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6 || performance.now() - down.t > 500) return;
+    const i = r.pick(e.clientX, e.clientY);
+    const item = i >= 0 ? itemFor(cards[i].id) : null;
+    if (item) flip.open(item, null);
+  });
+
+  // The keyboard reaches the cards through the moments list's buttons: focus
+  // one and its card shows a focus ring (turned to the front in the hero, or
+  // brought into view on the floor); Enter opens it.
+  const FIRST_SHOT: Record<string, string> = { '01': 'hang', '02': 'pull', '03': 'transition', '04': 'lockout' };
+  document.querySelectorAll<HTMLElement>('[data-moment]').forEach((item) => {
+    const btn = item.querySelector<HTMLButtonElement>('[data-open]');
+    const id = item.dataset.moment ?? '';
+    if (!btn) return;
+    btn.addEventListener('focus', () => {
+      const i = r.indexOf(id);
+      r.focused = i;
+      r.invalidate();
+      if (i >= 0 && r.unroll >= 0.5 && !r.onScreen(i)) {
+        const stop = stops.find((s) => s.name === FIRST_SHOT[(item.dataset.chapter ?? '').slice(0, 2)]);
+        if (stop) {
+          if (lenis) lenis.scrollTo(stop.y, { duration: 1.2 });
+          else window.scrollTo(0, stop.y);
+        }
+      }
+    });
+    btn.addEventListener('blur', () => {
+      r.focused = -1;
+      r.invalidate();
+    });
+    btn.addEventListener('click', () => flip.open(item, btn));
+  });
   let lastX = 0;
   let lastT = 0;
   canvas.addEventListener('pointerdown', (e) => {

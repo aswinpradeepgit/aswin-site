@@ -363,12 +363,98 @@ blockquote.chapter__line { margin: 0; }
 .lit__w { display: inline-block; white-space: nowrap; }
 .still .lit__c, .no-js .lit__c { opacity: 1 !important; }
 
+/* ---------- The open card ---------- */
+
+/* A card flown out of the scene, turned over to its story. Its 3D pose is
+   set by src/lib/flip.ts; sizes inside follow the card's width (--card-w). */
+.flip { position: fixed; inset: 0; z-index: var(--z-modal); }
+.flip[hidden] { display: none; }
+.flip__scrim { position: absolute; inset: 0; background: color-mix(in oklch, var(--color-paper) 82%, transparent); opacity: 0; }
+.flip__stage { position: absolute; inset: 0; pointer-events: none; }
+.flip__card { position: absolute; transform-style: preserve-3d; transform-origin: 50% 50%; pointer-events: auto; will-change: transform; }
+.flip__inner { position: absolute; inset: 0; transform-style: preserve-3d; }
+.flip__face {
+  position: absolute; inset: 0;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.flip__poster { display: block; width: 100%; height: 100%; }
+.flip__back {
+  transform: rotateY(180deg);
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: calc(var(--card-w) * 0.05);
+  padding: calc(var(--card-w) * 0.065);
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+}
+.flip__top {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding-bottom: calc(var(--card-w) * 0.025);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+  font-size: max(var(--text-xs), calc(var(--card-w) * 0.036));
+}
+.flip__chapter { color: var(--color-ink-2); }
+.flip__n { color: var(--color-accent-text); }
+.flip__title { display: grid; gap: calc(var(--card-w) * 0.015); margin: 0; min-width: 0; overflow-wrap: break-word; }
+.flip__big {
+  font-size: calc(var(--card-w) * 0.2);
+  font-weight: var(--display-wght);
+  font-stretch: var(--display-wdth);
+  font-style: var(--display-style);
+  text-transform: uppercase;
+  line-height: 0.92;
+}
+.flip__label {
+  font-size: calc(var(--card-w) * 0.062);
+  font-weight: 800;
+  font-stretch: 75%;
+  font-style: italic;
+  text-transform: uppercase;
+  line-height: 1;
+  color: var(--color-accent-text);
+}
+.flip__story {
+  align-self: start;
+  max-width: 34ch;
+  font-size: max(1rem, calc(var(--card-w) * 0.052));
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.flip__close {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 var(--space-lg);
+  border: var(--rule-hair) solid var(--color-ink-2);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-ink);
+  font-size: var(--text-md);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out);
+}
+.flip__close:hover { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-paper); }
+.flip__close:active { transform: translateY(1px); }
+.flip__close:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; transition: none; }
+/* An accent card turns over to an accent back. */
+.flip__card--accent .flip__back { background: var(--color-accent); color: var(--color-accent-ink); }
+.flip__card--accent .flip__chapter, .flip__card--accent .flip__n, .flip__card--accent .flip__label { color: var(--color-accent-ink); }
+.flip__card--accent .flip__top { border-color: var(--color-accent-ink); }
+.flip__card--accent .flip__close { border-color: var(--color-accent-ink); color: var(--color-accent-ink); }
+.flip__card--accent .flip__close:hover { background: var(--color-accent-ink); color: var(--color-accent); }
+
 /* ---------- The moments, as a list ---------- */
 
 .moments { padding-block: var(--section-gap-s); border-top: var(--rule-hair) solid var(--color-rule); }
 /* While the ring is live it carries the moments; the list stays for screen
    readers and search. With scripting off or reduced motion it is the page. */
-.js:not(.still) .moments { position: absolute; inset: 0 auto auto 0; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.gl:not(.still) .moments { position: fixed; inset: 0 auto auto 0; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* The buttons only open cards in the live scene; elsewhere the story is printed on the poster. */
+.moment__open { display: none; }
+.gl:not(.still) .moment__open { display: block; }
 
 .moments__title {
   margin-bottom: var(--space-2xl);
@@ -392,7 +478,7 @@ blockquote.chapter__line { margin: 0; }
   position: relative;
   aspect-ratio: 3 / 4;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto auto;
   padding: var(--space-md);
   border-radius: var(--radius-card);
   background: var(--color-paper-2);
@@ -413,6 +499,7 @@ blockquote.chapter__line { margin: 0; }
 }
 .moment__label { grid-row: 4; font-size: var(--text-md); font-weight: 700; }
 .moment__detail { grid-row: 5; padding-top: var(--space-xs); font-size: var(--text-md); line-height: 1.4; }
+.moment__story { grid-row: 6; padding-top: var(--space-sm); font-size: var(--text-sm); line-height: 1.45; }
 .moment__n { position: absolute; top: var(--space-md); right: var(--space-md); font-size: var(--text-xs); }
 
 /* ---------- Narrow screens ---------- */
