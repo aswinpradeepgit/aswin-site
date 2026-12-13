@@ -52,7 +52,7 @@ const MARGIN = 0.16; // quad overhang each side, for blur to smear into
 const NAME_LEAN = 0.2;
 const NAME_STRETCH = 0.06;
 const NAME_SLANT = 0.2; // Archivo's italic, near enough: cells split along it
-const TILT_X = 0.32; // the ring leans toward the viewer, about 18°: an ellipse under the name
+const TILT_X = 0.32; // the ring leans toward the viewer, about 18°: an ellipse around the name
 const TILT_Z = -0.07;
 /** The ring's centre stands this high over the floor. */
 export const RING_Y = 2.4;
@@ -81,6 +81,8 @@ type Card = {
   tiltX: number;
   tiltY: number;
   lift: number;
+  /** 0 to 1: a front card under the name, dimmed so the name reads. */
+  dim: number;
   video?: HTMLVideoElement;
 };
 
@@ -91,6 +93,10 @@ const _q = new Quaternion();
 const _s = new Vector3();
 const _floorQ = new Quaternion().setFromEuler(new Euler(-Math.PI / 2, 0, 0));
 const _look = new Vector3();
+const _c = new Vector3();
+const _ring = new Vector3();
+/** A front card under the name keeps this much of its opacity. */
+const UNDER_NAME = 0.35;
 const _ndc = new Vector2();
 
 export class Ring {
@@ -113,6 +119,8 @@ export class Ring {
   private lift = RING_LIFT;
   /** The name's box in page coordinates: left, top, right, bottom. */
   private nameBox: [number, number, number, number] | null = null;
+  /** Each line of the name, in page coordinates: what a front card must not cover. */
+  private nameLines: [number, number, number, number][] = [];
 
   /** The ring's angle, radians. */
   angle = 0;
@@ -237,7 +245,7 @@ export class Ring {
       const holder = new Object3D();
       holder.add(mesh);
       this.scene.add(holder);
-      this.cards.push({ data: d, holder, mesh, base, local, slot: new Vector3(0, 0, -6), tiltX: 0, tiltY: 0, lift: 0 });
+      this.cards.push({ data: d, holder, mesh, base, local, slot: new Vector3(0, 0, -6), tiltX: 0, tiltY: 0, lift: 0, dim: 0 });
     });
 
     // The floor: one big ruled plane that follows the camera a cell at a time,
@@ -312,6 +320,8 @@ export class Ring {
     });
     this.name = new Mesh(new PlaneGeometry(1, 1), nameMat);
     this.name.frustumCulled = false;
+    // Over every card, always: no card covers any part of the name.
+    this.name.renderOrder = 10;
     this.name.visible = false;
     this.scene.add(this.name);
 
@@ -337,64 +347,7 @@ export class Ring {
 
   /** The hero's shot: the ring framed whole, looking level at its centre. */
   heroShot(): Shot {
-    return { focus: [0, RING_Y, 0], yaw: 0, pitch: 0, dist: this.heroDist, roll: 0, fov: HERO_FOV, frame: 0, dy: this.heroDy };
-  }
-
-  /** How far the hero's picture is moved down, in clip units: room for the name above. */
-  private heroDy = 0;
-  /** Moves the hero's picture down by px pixels (the ring itself is unchanged). */
-  setHeroDrop(px: number) {
-    this.heroDy = (2 * px) / this.size.h;
-    if (this.shot.frame === 0 && this.shot.pitch === 0) this.shot.dy = this.heroDy;
-    this.needsFrame = true;
-  }
-
-  private arcCam = new PerspectiveCamera();
-  private arcGroup = new Object3D();
-  /**
-   * Where the ring stands on the screen in the hero, before any drop, in
-   * pixels from the top: `top`, the top of its back arc (the highest card
-   * top at any turn), and `front`, the highest a card in its front half
-   * reaches, lifted and scaled as hovering does.
-   */
-  heroArc(): { top: number; front: number } {
-    const cam = this.arcCam;
-    cam.fov = HERO_FOV;
-    cam.aspect = this.size.w / this.size.h;
-    cam.near = this.camera.near;
-    cam.far = this.camera.far;
-    cam.position.set(0, RING_Y, this.heroDist);
-    cam.up.set(0, 1, 0);
-    cam.lookAt(0, RING_Y, 0);
-    cam.updateProjectionMatrix();
-    cam.updateMatrixWorld();
-    const g = this.arcGroup;
-    g.position.set(0, RING_Y + this.lift, 0);
-    const local = this.cards[0]?.local;
-    let top = Infinity;
-    let front = Infinity;
-    if (!local) return { top: this.size.h * 0.2, front: this.size.h * 0.5 };
-    const hw = (CARD_W / 2) * 1.05;
-    const hh = (CARD_H / 2) * 1.05;
-    const N = 96;
-    for (let k = 0; k < N; k++) {
-      g.rotation.set(TILT_X, (k / N) * TAU, TILT_Z);
-      g.updateMatrixWorld();
-      _m.multiplyMatrices(g.matrixWorld, local);
-      const nearer = _p.set(0, 0, 0).applyMatrix4(_m).z > 0;
-      for (const [x, z] of [
-        [-hw, 0],
-        [hw, 0],
-        [-hw, 0.22],
-        [hw, 0.22],
-      ]) {
-        const v = _p.set(x, hh, z).applyMatrix4(_m).project(cam);
-        const y = ((1 - v.y) / 2) * this.size.h;
-        top = Math.min(top, y);
-        if (nearer) front = Math.min(front, y);
-      }
-    }
-    return { top, front };
+    return { focus: [0, RING_Y, 0], yaw: 0, pitch: 0, dist: this.heroDist, roll: 0, fov: HERO_FOV, frame: 0 };
   }
 
   /** Paints every poster; returns when photos and clips have loaded enough to show. */
@@ -477,6 +430,7 @@ export class Ring {
     const lines = [...textEl.querySelectorAll<HTMLElement>('[data-name-line]')];
     const ctx = this.maskCanvas.getContext('2d');
     this.nameBox = null;
+    this.nameLines = [];
     this.name.visible = false;
     if (!ctx || !lines.length) return false;
     const style = getComputedStyle(lines[0]);
@@ -594,6 +548,7 @@ export class Ring {
     // Kept in page coordinates; the frame moves it with the scroll.
     const y = window.scrollY;
     this.nameBox = [box.left - pad, box.top - pad + y, box.right + pad, box.bottom + pad + y];
+    this.nameLines = rects.map((r) => [r.left - halo, r.top + y, r.right + halo, r.bottom + y]);
     this.name.visible = true;
     this.needsFrame = true;
     return true;
@@ -697,9 +652,43 @@ export class Ring {
     // Frame the subject beside the text: shift the projection's centre.
     const e = this.camera.projectionMatrix.elements;
     e[8] = -this.frameShift.x * s.frame;
-    e[9] = -this.frameShift.y * s.frame + (s.dy ?? 0);
+    e[9] = -this.frameShift.y * s.frame;
     this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
     this.camera.updateMatrixWorld();
+  }
+
+  /** Nearer the camera than the ring's centre: a card of the front half. */
+  private isFront(p: Vector3) {
+    _ring.setFromMatrixPosition(this.group.matrixWorld);
+    const cam = this.camera.position;
+    return p.distanceToSquared(cam) < _ring.distanceToSquared(cam);
+  }
+
+  /** Whether a card, posed at (p, q, s), covers any line of the name on screen. */
+  private underName(p: Vector3, q: Quaternion, s: Vector3) {
+    if (!this.nameLines.length) return false;
+    const W = this.size.w;
+    const H = this.size.h;
+    let l = Infinity;
+    let t = Infinity;
+    let r = -Infinity;
+    let b = -Infinity;
+    for (const [x, y] of [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ]) {
+      _c.set((x * CARD_W * s.x) / 2, (y * CARD_H * s.y) / 2, 0).applyQuaternion(q).add(p).project(this.camera);
+      const px = ((_c.x + 1) / 2) * W;
+      const py = ((1 - _c.y) / 2) * H;
+      l = Math.min(l, px);
+      r = Math.max(r, px);
+      t = Math.min(t, py);
+      b = Math.max(b, py);
+    }
+    const sy = this.scrollY;
+    return this.nameLines.some(([nl, nt, nr, nb]) => l < nr && r > nl && t < nb - sy && b > nt - sy);
   }
 
   /** The plate drop: a ring runs out through the floor from (x, z). */
@@ -802,7 +791,14 @@ export class Ring {
       c.holder.scale.copy(_s);
 
       // Staggered arrival: each card fades in a beat after the one before.
-      u.uAlpha.value = clamp(e * 1.7 - (i / n) * 0.7, 0, 1);
+      // A card nearer than the ring's centre, under the name, fades back
+      // while it overlaps, so the name (drawn over every card) reads clean.
+      const under = U < 1 && this.name.visible && this.isFront(_p) && this.underName(_p, _q, _s);
+      const dk = Math.min(1, dt * 10);
+      const dimTo = under ? 1 : 0;
+      c.dim += (dimTo - c.dim) * dk;
+      if (Math.abs(dimTo - c.dim) > 1e-3) moving = true;
+      u.uAlpha.value = clamp(e * 1.7 - (i / n) * 0.7, 0, 1) * (1 - (1 - UNDER_NAME) * c.dim);
       u.uBlur.value = blur;
       u.uChroma.value = chroma;
       u.uDepth.value = [near, far, floorLight];
@@ -860,7 +856,7 @@ export class Ring {
     // the one before it, and settles back on a damped spring.
     this.kineticName(dt, U);
 
-    // The name rides with the page, and sorts at the ring's centre.
+    // The name rides with the page, drawn over every card (its renderOrder).
     this.name.position.set(0, RING_Y, 0);
     const cu = this.name.material.uniforms;
     cu.uReveal.value = this.nameReveal;
