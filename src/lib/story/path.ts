@@ -66,7 +66,11 @@ export function layout(chapters: string[]): { slots: Slot[]; zones: Record<strin
   // the chapter's text beside it; a narrow screen frames it a little low,
   // so it sits above the text.
   zones.strobe = { focus: [strobe.x, 0, strobe.z + 0.5], portrait: [strobe.x + 0.7, 0, strobe.z] };
-  return { slots, zones, strobe, spine: spineFor(zones) };
+  const spine = spineFor(zones);
+  // Over the bar: the transition's block and the bar, where the path hooks.
+  const bx = laneAt(spine.lane, spine.barZ);
+  zones.bar = { focus: [(bx + (zones['03']?.focus[0] ?? 0)) / 2, 0, spine.barZ - 0.6] };
+  return { slots, zones, strobe, spine };
 }
 
 /**
@@ -132,20 +136,22 @@ export type Shot = {
 
 type ShotSpec = Omit<Shot, 'focus'> & { zone: string; portraitDist?: number };
 
-// The path. Each chapter arrives on one shot and drifts to a second while it
-// is read. The transition swings the furthest: low along the floor, then a
-// close banked arc, then up to look straight down on the strobe card beside
-// it, its poses spread by then.
+// The path. The camera rides the bar path: it stays behind it, looking ahead
+// along it, and climbs as the chest does. Dead hang is low over the floor;
+// the pull rises; the transition comes up behind the bar, rises over it to
+// look straight down as the path hooks across, then turns to look down on
+// the strobe card; lockout looks down from above. Each chapter arrives on
+// one shot and drifts to a second while it is read.
 const SPECS: Record<string, ShotSpec> = {
-  hang: { zone: '01', yaw: 0, pitch: 0.95, dist: 7.4, roll: 0, fov: 32, frame: 1 },
-  'hang-out': { zone: '01', yaw: 0.2, pitch: 0.84, dist: 6.4, roll: 0.02, fov: 32, frame: 1 },
-  pull: { zone: '02', yaw: -0.28, pitch: 0.9, dist: 5.6, roll: -0.02, fov: 32, frame: 1 },
-  'pull-out': { zone: '02', yaw: -0.06, pitch: 0.78, dist: 4.8, roll: 0, fov: 32, frame: 1 },
-  transition: { zone: '03', yaw: -1.32, pitch: 0.3, dist: 6, roll: 0.06, fov: 38, frame: 1 },
-  'transition-swing': { zone: '03', yaw: 0.15, pitch: 0.72, dist: 4.2, roll: 0.3, fov: 42, frame: 1 },
+  hang: { zone: '01', yaw: 0.06, pitch: 0.6, dist: 7.8, roll: 0, fov: 34, frame: 1 },
+  'hang-out': { zone: '01', yaw: 0.16, pitch: 0.68, dist: 7, roll: 0.02, fov: 34, frame: 1 },
+  pull: { zone: '02', yaw: 0.1, pitch: 0.8, dist: 6.2, roll: -0.02, fov: 32, frame: 1 },
+  'pull-out': { zone: '02', yaw: 0.2, pitch: 0.96, dist: 5.6, roll: 0, fov: 32, frame: 1 },
+  transition: { zone: '03', yaw: 0.32, pitch: 0.82, dist: 7.4, roll: 0.04, fov: 36, frame: 1 },
+  'transition-swing': { zone: 'bar', yaw: 0.2, pitch: 1.42, dist: 6.2, roll: 0.22, fov: 40, frame: 1 },
   'transition-out': { zone: 'strobe', yaw: 1.55, pitch: 1.3, dist: 7.2, roll: -0.14, fov: 34, frame: 1, portraitDist: 1.85 },
-  lockout: { zone: '04', yaw: 0, pitch: 1.05, dist: 8.6, roll: 0, fov: 32, frame: 1 },
-  'lockout-out': { zone: '04', yaw: 0.12, pitch: 1.16, dist: 7.4, roll: 0.03, fov: 32, frame: 1 },
+  lockout: { zone: '04', yaw: 0.04, pitch: 1.3, dist: 9.4, roll: 0, fov: 32, frame: 1 },
+  'lockout-out': { zone: '04', yaw: 0.1, pitch: 1.42, dist: 8.4, roll: 0.03, fov: 32, frame: 1 },
 };
 
 export function shotFor(name: string, zones: Record<string, Zone>, portrait: boolean): Shot | null {
