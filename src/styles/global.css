@@ -373,6 +373,9 @@ body {
 
 .chapter__line { font-size: var(--text-line); max-width: 18ch; text-wrap: balance; }
 blockquote.chapter__line { margin: 0; }
+/* The way into the story: one line, two sentences, a screen to itself. */
+.story__line { max-width: 20ch; }
+.no-js .story__intro, .still .story__intro, html:not(.gl) .story__intro { padding-top: var(--section-gap-s); }
 
 /* The words: a caption block on its own paper, under a thin rule. */
 .chapter__text {
