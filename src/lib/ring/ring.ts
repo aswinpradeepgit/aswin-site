@@ -52,7 +52,7 @@ const MARGIN = 0.16; // quad overhang each side, for blur to smear into
 const NAME_LEAN = 0.2;
 const NAME_STRETCH = 0.06;
 const NAME_SLANT = 0.2; // Archivo's italic, near enough: cells split along it
-const TILT_X = 0.32; // the ring leans toward the viewer, about 18°: an ellipse around the name
+const TILT_X = 0.32; // the ring leans toward the viewer, about 18°: an ellipse under the name
 const TILT_Z = -0.07;
 /** The ring's centre stands this high over the floor. */
 export const RING_Y = 2.4;
@@ -337,7 +337,64 @@ export class Ring {
 
   /** The hero's shot: the ring framed whole, looking level at its centre. */
   heroShot(): Shot {
-    return { focus: [0, RING_Y, 0], yaw: 0, pitch: 0, dist: this.heroDist, roll: 0, fov: HERO_FOV, frame: 0 };
+    return { focus: [0, RING_Y, 0], yaw: 0, pitch: 0, dist: this.heroDist, roll: 0, fov: HERO_FOV, frame: 0, dy: this.heroDy };
+  }
+
+  /** How far the hero's picture is moved down, in clip units: room for the name above. */
+  private heroDy = 0;
+  /** Moves the hero's picture down by px pixels (the ring itself is unchanged). */
+  setHeroDrop(px: number) {
+    this.heroDy = (2 * px) / this.size.h;
+    if (this.shot.frame === 0 && this.shot.pitch === 0) this.shot.dy = this.heroDy;
+    this.needsFrame = true;
+  }
+
+  private arcCam = new PerspectiveCamera();
+  private arcGroup = new Object3D();
+  /**
+   * Where the ring stands on the screen in the hero, before any drop, in
+   * pixels from the top: `top`, the top of its back arc (the highest card
+   * top at any turn), and `front`, the highest a card in its front half
+   * reaches, lifted and scaled as hovering does.
+   */
+  heroArc(): { top: number; front: number } {
+    const cam = this.arcCam;
+    cam.fov = HERO_FOV;
+    cam.aspect = this.size.w / this.size.h;
+    cam.near = this.camera.near;
+    cam.far = this.camera.far;
+    cam.position.set(0, RING_Y, this.heroDist);
+    cam.up.set(0, 1, 0);
+    cam.lookAt(0, RING_Y, 0);
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
+    const g = this.arcGroup;
+    g.position.set(0, RING_Y + this.lift, 0);
+    const local = this.cards[0]?.local;
+    let top = Infinity;
+    let front = Infinity;
+    if (!local) return { top: this.size.h * 0.2, front: this.size.h * 0.5 };
+    const hw = (CARD_W / 2) * 1.05;
+    const hh = (CARD_H / 2) * 1.05;
+    const N = 96;
+    for (let k = 0; k < N; k++) {
+      g.rotation.set(TILT_X, (k / N) * TAU, TILT_Z);
+      g.updateMatrixWorld();
+      _m.multiplyMatrices(g.matrixWorld, local);
+      const nearer = _p.set(0, 0, 0).applyMatrix4(_m).z > 0;
+      for (const [x, z] of [
+        [-hw, 0],
+        [hw, 0],
+        [-hw, 0.22],
+        [hw, 0.22],
+      ]) {
+        const v = _p.set(x, hh, z).applyMatrix4(_m).project(cam);
+        const y = ((1 - v.y) / 2) * this.size.h;
+        top = Math.min(top, y);
+        if (nearer) front = Math.min(front, y);
+      }
+    }
+    return { top, front };
   }
 
   /** Paints every poster; returns when photos and clips have loaded enough to show. */
@@ -640,7 +697,7 @@ export class Ring {
     // Frame the subject beside the text: shift the projection's centre.
     const e = this.camera.projectionMatrix.elements;
     e[8] = -this.frameShift.x * s.frame;
-    e[9] = -this.frameShift.y * s.frame;
+    e[9] = -this.frameShift.y * s.frame + (s.dy ?? 0);
     this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
     this.camera.updateMatrixWorld();
   }

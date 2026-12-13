@@ -146,6 +146,8 @@ export type Shot = {
   fov: number;
   /** 0: the subject at the centre of the screen. 1: framed beside the text. */
   frame: number;
+  /** The picture moved down the screen, in clip units (2 is the whole height). */
+  dy?: number;
 };
 
 type ShotSpec = Omit<Shot, 'focus'> & { zone: string; portraitDist?: number };
@@ -190,6 +192,7 @@ export function mixShot(a: Shot, b: Shot, t: number, out: Shot): Shot {
   out.roll = lerp(a.roll, b.roll, t);
   out.fov = lerp(a.fov, b.fov, t);
   out.frame = lerp(a.frame, b.frame, t);
+  out.dy = lerp(a.dy ?? 0, b.dy ?? 0, t);
   return out;
 }
 

@@ -422,29 +422,62 @@ export function boot() {
 
   // The name: knocked out of the ring once the face is in. Where a browser
   // cannot match the canvas text to it, the name still sits over the ring.
-  // The name: sized so the ring is about 1.4 times as wide, then drawn into
-  // the scene between the ring's halves. Where a browser cannot match the
-  // canvas text to it, the page's own text shows over the ring instead.
+  // The name: about as wide as the ring, standing on it, its baseline just
+  // above the ring's back arc, so back cards may show behind the foot of the
+  // letters and front cards never reach them. If the screen has no room for
+  // it under the bar, the ring's picture moves down instead. It is drawn into
+  // the scene from the real text; where a browser cannot match the canvas
+  // text to it, the page's own text shows.
   const nameEl = nameText?.closest<HTMLElement>('.name') ?? null;
+  const barEl = document.querySelector<HTMLElement>('.bar');
+  const metrics = document.createElement('canvas').getContext('2d');
   const fitName = () => {
     if (!nameEl || !nameText) return;
     // The whole name's box: one line on wide screens, the longer line when stacked.
     const widest = nameText.getBoundingClientRect().width;
     const size = parseFloat(getComputedStyle(nameEl).fontSize);
-    const room = (nameEl.parentElement?.clientWidth ?? window.innerWidth) * 0.9;
+    const room = (nameEl.parentElement?.clientWidth ?? window.innerWidth) * 0.92;
     if (!widest || !size) return;
-    const target = Math.min(r.ringWidthPx / 1.4, room);
+    const target = Math.min(r.ringWidthPx * 0.96, room);
     nameEl.style.setProperty('--name-fit', `${((size * target) / widest).toFixed(2)}px`);
+  };
+  const placeName = () => {
+    const lines = nameText ? [...nameText.querySelectorAll<HTMLElement>('[data-name-line]')] : [];
+    if (!nameEl || !lines.length || !metrics) return;
+    const st = getComputedStyle(lines[0]);
+    const size = parseFloat(st.fontSize);
+    metrics.font = `${st.fontStyle} ${st.fontWeight} ${size}px ${st.fontFamily}`;
+    if ('fontStretch' in metrics) metrics.fontStretch = 'extra-condensed';
+    const m = metrics.measureText(lines.map((l) => l.textContent).join(' '));
+    const asc = m.fontBoundingBoxAscent ?? size * 0.9;
+    const desc = m.fontBoundingBoxDescent ?? size * 0.22;
+    const cap = m.actualBoundingBoxAscent || size * 0.72;
+    // Where the ink sits in the name's own box: the first line's cap top,
+    // the last line's baseline.
+    const box = nameEl.getBoundingClientRect();
+    const first = lines[0].getBoundingClientRect();
+    const last = lines[lines.length - 1].getBoundingClientRect();
+    const baseOf = (b: DOMRect) => b.top + (b.height - (asc + desc)) / 2 + asc - box.top;
+    const base = baseOf(last);
+    const inkTop = baseOf(first) - cap;
+    // The baseline on the back arc's top, the arc just showing under it.
+    const arc = r.heroArc();
+    const want = arc.top + cap * 0.06;
+    const ceiling = (barEl?.offsetHeight ?? 0) + Math.max(16, size * 0.12);
+    const drop = Math.max(0, ceiling - (want - (base - inkTop)));
+    r.setHeroDrop(drop);
+    nameEl.style.setProperty('--name-top', `${(want + drop - base).toFixed(1)}px`);
   };
   const matchName = () => {
     if (!nameText) return;
     fitName();
+    placeName();
     nameEl?.classList.toggle('is-drawn', r.matchName(nameText));
   };
   const show = () => {
     canvas.classList.add('is-live');
-    measure();
     matchName();
+    measure();
   };
 
   if (still) {
@@ -502,8 +535,8 @@ export function boot() {
     window.clearTimeout(timer);
     timer = window.setTimeout(() => {
       r.resize();
-      measure();
       matchName();
+      measure();
       if (motion.reduced) {
         r.shot = r.heroShot();
         r.frame(0, false);
