@@ -132,6 +132,11 @@ export class Ring {
   private damping: number;
   private front = -1;
   private needsFrame = true;
+  /** The plate drop: seconds since it hit (-1 when still), and where. */
+  private waveT = -1;
+  private waveAt = { x: 0, z: 0 };
+  private waveR = 0;
+  private waveA = 0;
 
   constructor(private canvas: HTMLCanvasElement, data: CardData[], private opts: RingOpts) {
     this.renderer = new WebGLRenderer({
@@ -205,7 +210,8 @@ export class Ring {
 
     // The floor: one big ruled plane that follows the camera a cell at a time,
     // so it never ends.
-    const seg = opts.phone ? 70 : 110;
+    // Fine enough for the plate drop's ring to bend the floor smoothly.
+    const seg = opts.phone ? 96 : 150;
     const floorGeo = new PlaneGeometry(150, 150, seg, seg);
     floorGeo.rotateX(-Math.PI / 2);
     this.floor = new Mesh(
@@ -215,6 +221,9 @@ export class Ring {
         fragmentShader: floorFragment,
         uniforms: {
           uLine: { value: tokenRgb01('--color-rule-floor', { l: 0.34, c: 0.024, h: 168 }) },
+          uLineLit: { value: tokenRgb01('--color-ink-2', { l: 0.82, c: 0.018, h: 150 }) },
+          uWave: { value: [0, 0, 0, 0] },
+          uWaveWidth: { value: 1.5 },
           uCell: { value: [CELL.w, CELL.d] },
           uFade: { value: [9, 40] },
           uOpacity: { value: 0 },
@@ -495,6 +504,14 @@ export class Ring {
     this.camera.up.set(0, 1, 0);
     this.camera.lookAt(_look.set(s.focus[0], s.focus[1], s.focus[2]));
     this.camera.rotateZ(s.roll);
+    // The plate drop's impact: a short, fast shake that dies in half a second.
+    if (this.waveT >= 0 && this.waveT < 0.6) {
+      const t = this.waveT;
+      const a = 0.035 * Math.exp(-7 * t);
+      this.camera.position.x += a * Math.sin(t * 57);
+      this.camera.position.y += a * Math.sin(t * 71 + 1.3);
+      this.camera.rotateZ(a * 0.12 * Math.sin(t * 63 + 0.4));
+    }
     this.camera.fov = s.fov;
     this.camera.updateProjectionMatrix();
     // Frame the subject beside the text: shift the projection's centre.
@@ -503,6 +520,20 @@ export class Ring {
     e[9] = -this.frameShift.y * s.frame;
     this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
     this.camera.updateMatrixWorld();
+  }
+
+  /** The plate drop: a ring runs out through the floor from (x, z). */
+  drop(x: number, z: number) {
+    this.waveAt = { x, z };
+    this.waveT = 0;
+  }
+
+  /** The floor's rise under a point, as the floor shader computes it. */
+  private waveLift(x: number, z: number) {
+    if (this.waveA <= 0) return 0;
+    const d = Math.hypot(x - this.waveAt.x, z - this.waveAt.z);
+    const u = (d - this.waveR) / 1.5;
+    return this.waveA * (Math.exp(-u * u) - 0.35 * Math.exp(-(u + 1.6) * (u + 1.6)));
   }
 
   /** One frame. `live` false holds the ring still but still answers the hand. */
@@ -541,8 +572,21 @@ export class Ring {
     const floorLight = mix(0.38, 0, U);
     const bend = BEND * U;
 
+    // The plate drop: the ring runs out at 7 units a second and loses its
+    // height as it goes; three seconds and it is gone.
+    if (this.waveT >= 0) {
+      this.waveT += dt;
+      this.waveR = 7 * this.waveT;
+      this.waveA = 0.42 * Math.exp(-1.3 * this.waveT) * Math.min(1, this.waveT * 12);
+      if (this.waveT > 3.2) {
+        this.waveT = -1;
+        this.waveA = 0;
+      }
+    }
+    this.floor.material.uniforms.uWave.value = [this.waveAt.x, this.waveAt.z, this.waveR, this.waveA];
+
     const n = this.cards.length;
-    let moving = Math.abs(speed) > 1e-4 || inv > 0;
+    let moving = Math.abs(speed) > 1e-4 || inv > 0 || this.waveT >= 0;
     for (let i = 0; i < n; i++) {
       const c = this.cards[i];
       const u = c.mesh.material.uniforms;
@@ -559,6 +603,8 @@ export class Ring {
         _p.y += arc;
         _q.slerp(_floorQ, k);
         _s.setScalar(mix(_s.x, 1, k));
+        // Cards on the floor ride the wave a little higher than the floor.
+        _p.y += this.waveLift(c.slot.x, c.slot.z) * 1.25 * k;
       }
       c.holder.position.copy(_p);
       c.holder.quaternion.copy(_q);

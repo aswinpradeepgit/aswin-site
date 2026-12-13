@@ -195,6 +195,8 @@ export function boot() {
   let ys = window.scrollY;
   let readTick = 0;
   let lastY = -1;
+  // The plate drop fires once each time the camera arrives at the transition.
+  let dropArmed = true;
   onFrame((_, dt) => {
     if (motion.reduced) return;
     const y = window.scrollY;
@@ -224,6 +226,19 @@ export function boot() {
       }
     }
     dampShot(r.shot, target, 5, dt);
+
+    // The plate drop: on arriving at the transition, once per visit. Leaving
+    // the chapter (up past its start, or down past its end) re-arms it.
+    const tIn = stops.find((s) => s.name === 'transition');
+    const tOut = stops.find((s) => s.name === 'transition-out');
+    if (tIn && tOut) {
+      const inside = ys >= tIn.y - vh * 0.12 && ys <= tOut.y;
+      if (inside && dropArmed && motion.live) {
+        dropArmed = false;
+        const f = zones['03']?.focus ?? [0, 0, 0];
+        r.drop(f[0], f[2]);
+      } else if (ys < tIn.y - vh * 0.6 || ys > tOut.y + vh * 0.6) dropArmed = true;
+    }
     r.scrollY = y;
     if (lenis && r.unroll < 1) r.scrollPush(lenis.velocity);
     if (y !== lastY) {

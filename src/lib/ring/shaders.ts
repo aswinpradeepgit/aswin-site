@@ -33,15 +33,29 @@ export const cardVertex = /* glsl */ `
   }
 `;
 
+// The plate drop: one ring travelling out from where the plate hit, a crest
+// with a shallow trough behind it. uWave is the centre (x, z), the ring's
+// radius and its height; uWaveWidth how wide the crest is.
+const wave = /* glsl */ `
+  uniform vec4 uWave;
+  uniform float uWaveWidth;
+  float waveAt(vec2 p) {
+    float x = (distance(p, uWave.xy) - uWave.z) / uWaveWidth;
+    return uWave.w * (exp(-x * x) - 0.35 * exp(-(x + 1.6) * (x + 1.6)));
+  }
+`;
+
 // The floor: hairlines on the cell grid, fading to the paper with distance.
 export const floorVertex = /* glsl */ `
   ${bend}
+  ${wave}
   varying vec3 vWorld;
   varying float vDist;
   void main() {
     vec4 w = modelMatrix * vec4(position, 1.0);
     vWorld = w.xyz;
     vDist = distance(w.xz, cameraPosition.xz);
+    w.y += waveAt(w.xz);
     w = bendWorld(w);
     gl_Position = projectionMatrix * viewMatrix * w;
   }
@@ -49,7 +63,9 @@ export const floorVertex = /* glsl */ `
 
 export const floorFragment = /* glsl */ `
   precision highp float;
+  ${wave}
   uniform vec3 uLine;
+  uniform vec3 uLineLit;    // the lines on the crest of the ring
   uniform vec2 uCell;
   uniform vec2 uFade;
   uniform float uOpacity;
@@ -65,7 +81,10 @@ export const floorFragment = /* glsl */ `
     float fine = 1.0 - smoothstep(0.25, 0.6, max(w.x, w.y));
     float fade = 1.0 - smoothstep(uFade.x, uFade.y, vDist);
     float a = line * fine * fade * uOpacity;
-    gl_FragColor = vec4(uLine * a, a);
+    // The crest lights the lines it passes, per pixel, so the ring stays
+    // sharp where the floor's mesh is coarse.
+    float crest = uWave.w > 0.0 ? clamp(waveAt(vWorld.xz) / 0.3, 0.0, 1.0) : 0.0;
+    gl_FragColor = vec4(mix(uLine, uLineLit, crest) * a, a);
   }
 `;
 
