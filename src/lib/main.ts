@@ -110,6 +110,15 @@ export function boot() {
   toggle?.addEventListener('click', () => setPaused(!motion.paused));
   onFrame((time) => lenis?.raf(time * 1000), 0);
 
+  // The card flip: every moment opens to its story, from the scene when it
+  // is live, from the list's posters when it is not.
+  const flip = new CardFlip(ring, { lock: (on) => (on ? lenis?.stop() : lenis?.start()) });
+  const items = [...document.querySelectorAll<HTMLElement>('[data-moment]')];
+  for (const item of items) {
+    const btn = item.querySelector<HTMLButtonElement>('[data-open]');
+    btn?.addEventListener('click', () => flip.open(item, btn));
+  }
+
   if (!ring || !canvas) {
     onFrame(() => light?.update(window.innerHeight), 3);
     loader?.ready.then(() => loader.open());
@@ -118,8 +127,9 @@ export function boot() {
   const r = ring;
 
   // The floor: each card's slot in its chapter's block.
-  const { slots, zones } = layout(cards.map((c) => c.chapter.slice(0, 2)));
+  const { slots, zones, strobe } = layout(cards.map((c) => c.chapter.slice(0, 2)));
   r.setSlots(slots);
+  r.setStrobe(strobe.x, strobe.z);
 
   // The path: every [data-shot] screen is a stop, reached as that screen
   // centres in the view. The hero is the first stop, at the top.
@@ -161,8 +171,7 @@ export function boot() {
   // with inertia; hover tilts a card, on the ring or on the floor.
   const interactive = () => !motion.reduced;
 
-  // The card flip: a click on a card (not the end of a drag) opens it.
-  const flip = new CardFlip(r, { lock: (on) => (on ? lenis?.stop() : lenis?.start()) });
+  // A click on a card in the scene (not the end of a drag) opens it.
   const itemFor = (id: string) => document.querySelector<HTMLElement>(`[data-moment="${id}"]`);
   let down = { x: 0, y: 0, t: 0 };
   canvas.addEventListener('pointerdown', (e) => {
@@ -180,11 +189,12 @@ export function boot() {
   // one and its card shows a focus ring (turned to the front in the hero, or
   // brought into view on the floor); Enter opens it.
   const FIRST_SHOT: Record<string, string> = { '01': 'hang', '02': 'pull', '03': 'transition', '04': 'lockout' };
-  document.querySelectorAll<HTMLElement>('[data-moment]').forEach((item) => {
+  items.forEach((item) => {
     const btn = item.querySelector<HTMLButtonElement>('[data-open]');
     const id = item.dataset.moment ?? '';
     if (!btn) return;
     btn.addEventListener('focus', () => {
+      if (motion.reduced) return;
       const i = r.indexOf(id);
       r.focused = i;
       r.invalidate();
@@ -200,7 +210,6 @@ export function boot() {
       r.focused = -1;
       r.invalidate();
     });
-    btn.addEventListener('click', () => flip.open(item, btn));
   });
   let lastX = 0;
   let lastT = 0;
@@ -282,6 +291,11 @@ export function boot() {
         const f = zones['03']?.focus ?? [0, 0, 0];
         r.drop(f[0], f[2]);
       } else if (ys < tIn.y - vh * 0.6 || ys > tOut.y + vh * 0.6) dropArmed = true;
+    }
+    // The strobe card's poses spread across the chapter, start to last line.
+    if (tIn && tOut) {
+      const p = Math.min(1, Math.max(0, (ys - tIn.y) / (tOut.y - tIn.y)));
+      r.setSpread(p * p * (3 - 2 * p));
     }
     r.scrollY = y;
     if (lenis && r.unroll < 1) r.scrollPush(lenis.velocity);

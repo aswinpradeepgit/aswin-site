@@ -20,7 +20,8 @@ References, for qualities only (never their layouts, code, assets or text): prem
 
 - The moments are one list in `src/content/moments.ts`: id, the poster's big line, its second line, a detail line and the chapter. Every word comes from content.md.
 - A card's photo or clip is found at build time by file name: `public/moments/<id>.jpg|jpeg|png|webp|avif` for a photo, `public/moments/<id>.mp4|webm` for a clip (muted, looped, about 3 to 8 seconds, 720px wide is plenty). Add the file, rebuild, done. Without a file the card is its poster.
-- The moments are also a real HTML list on the page: it is what screen readers, search and visitors without JavaScript or with reduced motion read.
+- The moments are also a real HTML list on the page: it is what screen readers, search and visitors without JavaScript or with reduced motion read. Each item carries the moment's `story` (the back of the card when it is opened) and, while the scene is live, a visually hidden "Read the story" button: the keyboard's way to each card.
+- **The strobe card** (the transition chapter): a chronophotograph of a muscle-up attempt, 8 to 12 overlapping poses that spread as the chapter is read, the last in the accent. Its frames come from Aswin's own side-on clip: `npm run frames -- path/to/clip.mp4` (options `--count 8..12`, `--start`, `--end` in seconds) extracts them with ffmpeg, removes the background locally with rembg, crops them to one box, tints them to the ink and writes `public/strobe/frame-NN.webp` and `frames.json`. Needs `brew install ffmpeg` and `pipx install "rembg[cli]"`. Without frames the card strobes its own word. Never draw a figure in code, and the clip must not show a finished muscle-up.
 
 ## Stack
 
@@ -67,6 +68,7 @@ Stop after each phase: commit, tell Aswin exactly what to try, report the FPS me
 npm run dev       # local dev server
 npm run build     # static build into dist/
 npm run preview   # serve dist/
+npm run frames -- path/to/clip.mp4   # the strobe card's frames into public/strobe/
 ```
 
 Hallmark sweep (with the site running; the script links every source file into one folder, because sloplint groups files by folder and would lint the layout without its stylesheet):
@@ -82,10 +84,11 @@ GitHub Pages from `aswinpradeepgit/aswin-site`, via `.github/workflows/deploy.ym
 ## Files
 
 - `src/pages/index.astro`: the page. It finds each moment's media in `public/moments/` at build time.
-- `src/components/`: one component per piece (Loader, Corners, Hero, Story, Moments). The scene's canvas sits in `index.astro`, fixed behind the page.
+- `src/components/`: one component per piece (Loader, Corners, Hero, Story, Moments, CardFlip: the open card). The scene's canvas sits in `index.astro`, fixed behind the page.
 - `src/components/Story.astro`: the four chapters. Each screen carries `data-shot`, the camera stop it reaches as it centres; `data-light` marks the text that lights letter by letter.
 - `src/content/moments.ts`: the cards.
-- `src/lib/`: client modules: `loop.ts` (the one ticker), `motion.ts` (reduced motion and the pause control), `tokens.ts` (tokens at runtime), `clock.ts`, `loader.ts`, `ring/` (the Three.js scene: the ring, the floor, the unroll, their shaders and the poster painter), `story/path.ts` (the floor layout of each chapter's cards and the camera shots), `light.ts` (the letter light-up), `main.ts` (boot and the scroll-driven path).
+- `src/lib/`: client modules: `loop.ts` (the one ticker), `motion.ts` (reduced motion and the pause control), `tokens.ts` (tokens at runtime), `clock.ts`, `loader.ts`, `ring/` (the Three.js scene: the ring, the floor, the unroll, their shaders and the poster painter), `story/path.ts` (the floor layout of each chapter's cards and the camera shots), `light.ts` (the letter light-up), `flip.ts` (the card flip: a card's exact pose from the scene to the centre, the dialog's focus), `main.ts` (boot, the scroll-driven path, the plate drop's trigger and the strobe's spread). In `ring/`: `strobe.ts` (the strobe card), and the kinetic name lives in the name's shader and `Ring.kineticName`.
+- `scripts/frames.mjs`: the strobe card's frames from a clip (`npm run frames`).
 - `src/styles/tokens.css`: every colour, font, size, space and easing. `global.css` imports it and carries the Hallmark stamp.
 - `public/fonts/`: Archivo (wdth 62 to 125, wght 100 to 900, roman and italic) and JetBrains Mono, Latin only, self-hosted, OFL.
 - `.hallmark/`: Hallmark's pre-flight cache and build log.

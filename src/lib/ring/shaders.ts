@@ -231,3 +231,55 @@ export const nameFragment = /* glsl */ `
     gl_FragColor = col * step(vUv.x, uReveal);
   }
 `;
+
+// The strobe card: a chronophotograph. Up to 12 copies of a pose (frames of
+// one atlas, or one layer for all of them) over the card's poster, spread
+// from one stacked pose across the card as uSpread goes 0 to 1. The earlier
+// copies are fainter; the last is the accent. Output is premultiplied alpha.
+export const STROBE_MAX = 12;
+
+export const strobeFragment = /* glsl */ `
+  precision highp float;
+  uniform sampler2D uBase;   // the poster: the card, its rules and labels
+  uniform sampler2D uSprite; // the poses, in a grid; alpha is the shape
+  uniform vec2 uGrid;        // the atlas's columns and rows
+  uniform float uCopies;
+  uniform float uSingle;     // 1: every copy is the atlas's first cell
+  uniform vec4 uBox;         // a pose's centre (x, y) and size (w, h), in card uv
+  uniform vec2 uRange;       // the first and last copy's centre x, spread
+  uniform float uSpread;
+  uniform vec3 uInk;
+  uniform vec3 uAccent;
+  uniform vec3 uPaper;
+  uniform vec3 uDepth;
+  uniform vec3 uFocusFall;
+  uniform float uAlpha;
+  varying vec2 vUv;
+  varying float vDepth;
+  varying float vFocus;
+  void main() {
+    vec3 col = texture2D(uBase, vUv).rgb;
+    float last = max(uCopies - 1.0, 1.0);
+    for (int i = 0; i < ${STROBE_MAX}; i++) {
+      float fi = float(i);
+      if (fi >= uCopies) break;
+      float k = fi / last;
+      float cx = mix(uBox.x, mix(uRange.x, uRange.y, k), uSpread);
+      vec2 s = (vUv - vec2(cx, uBox.y)) / uBox.zw + 0.5;
+      if (s.x < 0.0 || s.x > 1.0 || s.y < 0.0 || s.y > 1.0) continue;
+      float cell = uSingle > 0.5 ? 0.0 : fi;
+      float cc = mod(cell, uGrid.x);
+      float cr = floor(cell / uGrid.x);
+      vec2 a = vec2((cc + s.x) / uGrid.x, 1.0 - (cr + 1.0 - s.y) / uGrid.y);
+      float m = texture2D(uSprite, a).a;
+      bool isLast = fi >= uCopies - 1.0;
+      float op = isLast ? 1.0 : mix(0.16, 0.62, k);
+      col = mix(col, isLast ? uAccent : uInk, m * op);
+    }
+    float far = smoothstep(uDepth.x, uDepth.y, vDepth);
+    float light = mix(1.0, uDepth.z, far);
+    light *= 1.0 - uFocusFall.z * smoothstep(uFocusFall.x, uFocusFall.y, vFocus);
+    col = mix(uPaper, col, light);
+    gl_FragColor = vec4(col * uAlpha, uAlpha);
+  }
+`;

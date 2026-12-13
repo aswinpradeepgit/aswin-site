@@ -35,6 +35,7 @@ import {
   VideoTexture,
   WebGLRenderer,
 } from 'three';
+import { Strobe } from './strobe';
 import { NAME_CELLS, cardFragment, cardVertex, floorFragment, floorVertex, nameFragment, nameVertex } from './shaders';
 import { paintPoster, readPalette, type CardData } from './poster';
 import { tokenCss, tokenNumber, tokenRgb01 } from '../tokens';
@@ -113,6 +114,9 @@ export class Ring {
 
   /** The ring's angle, radians. */
   angle = 0;
+  /** The transition's chronophotograph, on the floor. */
+  strobe: Strobe;
+  private strobeAt: [number, number] = [0, -6];
   /** The kinetic name: off under reduced motion. */
   kinetic = true;
   private letters = 0;
@@ -263,6 +267,8 @@ export class Ring {
     this.floor.frustumCulled = false;
     this.floor.visible = false;
     this.scene.add(this.floor);
+    this.strobe = new Strobe(opts.phone);
+    this.scene.add(this.strobe.mesh);
 
     // The name, in the scene. It sorts with the cards by its place, the ring's
     // centre: the back half of the ring draws before it, the front half after.
@@ -366,7 +372,21 @@ export class Ring {
         c.mesh.material.uniforms.uMap.value = tex;
       }),
     );
+    await this.strobe.paint(this.canvas.dataset.strobe || null);
     this.renderer.compile(this.scene, this.camera);
+    this.needsFrame = true;
+  }
+
+  /** The strobe card's place on the floor. */
+  setStrobe(x: number, z: number) {
+    this.strobe.mesh.position.set(x, 0.002, z);
+    this.strobeAt = [x, z];
+  }
+
+  /** How far the strobe card's poses have spread, 0 to 1. */
+  setSpread(p: number) {
+    if (Math.abs(p - this.strobe.spreadNow) < 1e-4) return;
+    this.strobe.setSpread(p);
     this.needsFrame = true;
   }
 
@@ -734,6 +754,19 @@ export class Ring {
     const fo = this.floor.material.uniforms;
     fo.uOpacity.value = clamp((U - 0.1) / 0.5, 0, 1);
     this.floor.visible = fo.uOpacity.value > 0;
+    // The strobe card lies on the floor with the cards: it arrives with the
+    // floor, lifts with the plate drop and shares the floor's light.
+    const su = this.strobe.mesh.material.uniforms;
+    su.uAlpha.value = clamp((U - 0.55) / 0.35, 0, 1);
+    this.strobe.mesh.visible = su.uAlpha.value > 0;
+    if (this.strobe.mesh.visible) {
+      const [sx, sz] = this.strobeAt;
+      this.strobe.mesh.position.y = 0.002 + this.waveLift(sx, sz) * 1.25;
+      su.uBend.value = bend;
+      su.uDepth.value = [near, far, floorLight];
+      su.uFocus.value = [this.shot.focus[0], 0, this.shot.focus[2]];
+      su.uFocusFall.value = [4.5, 9, U];
+    }
     const fx = Math.round(this.camera.position.x / CELL.w) * CELL.w;
     const fz = Math.round(this.camera.position.z / CELL.d) * CELL.d;
     this.floor.position.set(fx, 0, fz);

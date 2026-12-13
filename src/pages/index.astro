@@ -22,13 +22,17 @@ const items: MomentWithMedia[] = moments.map((m) => {
   const kind = VIDEO.includes(path.extname(file).toLowerCase()) ? 'video' : 'image';
   return { ...m, media: { src: `/moments/${file}`, kind } };
 });
+
+// The transition's chronophotograph: frames made by `npm run frames`. Until
+// they exist the strobe card is its own poster.
+const strobe = fs.existsSync(path.join(process.cwd(), 'public', 'strobe', 'frames.json')) ? '/strobe/frames.json' : undefined;
 ---
 
 <Base>
   <Loader />
   <Corners />
   <!-- The scene: the ring in the hero, the floor under the story. Fixed behind the page. -->
-  <canvas class="ring" data-ring aria-hidden="true"></canvas>
+  <canvas class="ring" data-ring data-strobe={strobe} aria-hidden="true"></canvas>
   <main id="main">
     <Hero />
     <Story />

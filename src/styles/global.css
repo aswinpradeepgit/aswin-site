@@ -1,6 +1,6 @@
 /* Hallmark · shape: Orbit, a first screen then four chapters over a floor (phase B) · genre: atmospheric · theme: custom · job: join · idea: "a life as a ring of moments turning in space" · vibe: "heavy, kinetic, nocturnal, a slow orbit under hard type, monsoon green and one lime signal"
- * palette: Monsoon · paper: oklch(17.7% 0.014 169.6) green-black, cards oklch(23.4% 0.021 168.6) · accent: oklch(92.9% 0.221 124.4) lime · display: Archivo, wght 900, wdth 62, true italic · body: Archivo · outlier: JetBrains Mono, figures only (the clock, the loader count, frame numbers, angles) · hero: Orbit, the name inside a ring of poster cards tilted about 18° and 1.4 times its width; drawn in the scene between the ring's halves, back cards pass behind it on a halo of paper and front cards clip its foot · nav: a thin-ruled bar, wordmark left, live Kerala clock right · footer: none until phase C · story: the ring unrolls onto an endless ruled floor, each chapter a block of its cards; titles and kept lines light letter by letter as the camera glides between them, the transition flown low, swung and rolled · imagery: designed posters of real moments, painted from the page's own list, replaced by Aswin's photos and clips dropped into public/moments · signature: the ring of moments orbiting the name, spun by scroll and drag
- * axes: dark/display-condensed/cool · posture: restrained, the accent is the action, the focus ring, the loader fill, the clock, the figures, the posters' labels and two of twelve posters · contrast: pass · fold: pass · hero-review: in-thread · v2.0.0 */
+ * palette: Monsoon · paper: oklch(17.7% 0.014 169.6) green-black, cards oklch(23.4% 0.021 168.6) · accent: oklch(92.9% 0.221 124.4) lime · display: Archivo, wght 900, wdth 62, true italic · body: Archivo · outlier: JetBrains Mono, figures only (the clock, the loader count, frame numbers, angles) · hero: Orbit, the name inside a ring of poster cards tilted about 18° and 1.4 times its width; drawn in the scene between the ring's halves, back cards pass behind it on a halo of paper and front cards clip its foot · nav: a thin-ruled bar, wordmark left, live Kerala clock right · footer: none until phase C · story: the ring unrolls onto an endless ruled floor, each chapter a block of its cards; titles and kept lines light letter by letter as the camera glides between them, the transition flown low, swung and rolled, a plate-drop shockwave through the floor as it arrives, and a strobe card beside its block whose poses spread as it is read · motion: a card opens to its story (flown out of the scene, turned over, a modal dialog of real text); the name's letters lean into a fast spin · imagery: designed posters of real moments, painted from the page's own list, replaced by Aswin's photos and clips dropped into public/moments; the strobe card's poses from his own clip via npm run frames, until then its word strobed, never a drawn figure · signature: the ring of moments orbiting the name, spun by scroll and drag
+ * axes: dark/display-condensed/cool · posture: restrained, the accent is the action, the focus ring, the loader fill, the clock, the figures, the posters' labels, two of twelve posters and the strobe's last pose · contrast: pass · fold: pass · hero-review: in-thread · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H5 E4 S4 R4 V5 · weakest: E, the name must stay whole while cards cross it (73); the name is drawn in the scene from the real text, matched by measurement, on a halo of paper, and the ring rides so front cards clip only the foot of the letters */
 /* Hallmark · waive 38ii · the one display head is set in Archivo's true italic, declared once in --display-style, font-synthesis none · the italic leans the name into the ring's turn */
 /* Hallmark · waive 6b · the name sits on the ring's axis by design, the sentence and the action hold the lower left, the readout the lower right · the ring turns around the name */
@@ -408,12 +408,9 @@ blockquote.chapter__line { margin: 0; }
   line-height: 0.92;
 }
 .flip__label {
-  font-size: calc(var(--card-w) * 0.062);
-  font-weight: 800;
-  font-stretch: 75%;
-  font-style: italic;
-  text-transform: uppercase;
-  line-height: 1;
+  font-size: calc(var(--card-w) * 0.056);
+  font-weight: 700;
+  line-height: 1.1;
   color: var(--color-accent-text);
 }
 .flip__story {
@@ -452,9 +449,10 @@ blockquote.chapter__line { margin: 0; }
 /* While the ring is live it carries the moments; the list stays for screen
    readers and search. With scripting off or reduced motion it is the page. */
 .gl:not(.still) .moments { position: fixed; inset: 0 auto auto 0; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-/* The buttons only open cards in the live scene; elsewhere the story is printed on the poster. */
-.moment__open { display: none; }
-.gl:not(.still) .moment__open { display: block; }
+/* Each poster opens its story: a button over the whole poster, or, while the
+   scene is live, a plain button in the hidden list. It needs the script. */
+.no-js .moment__open { display: none; }
+.gl:not(.still) .moment__open::after { content: none; }
 
 .moments__title {
   margin-bottom: var(--space-2xl);
@@ -487,7 +485,7 @@ blockquote.chapter__line { margin: 0; }
 }
 .moment--accent { background: var(--color-accent); color: var(--color-accent-ink); }
 .moment__media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.moment:has(.moment__media) > :not(.moment__media) { position: relative; }
+.moment:has(.moment__media) > :not(.moment__media, .moment__open) { position: relative; }
 .moment__chapter { grid-row: 1; padding-bottom: var(--space-xs); border-bottom: var(--rule-hair) solid currentColor; font-size: var(--text-sm); }
 .moment__big {
   grid-row: 3;
@@ -499,7 +497,30 @@ blockquote.chapter__line { margin: 0; }
 }
 .moment__label { grid-row: 4; font-size: var(--text-md); font-weight: 700; }
 .moment__detail { grid-row: 5; padding-top: var(--space-xs); font-size: var(--text-md); line-height: 1.4; }
-.moment__story { grid-row: 6; padding-top: var(--space-sm); font-size: var(--text-sm); line-height: 1.45; }
+/* The poster is the control: the button has no box of its own, and its
+   ::after spans the poster, so the whole card opens and takes the focus ring. */
+/* Every part of a poster sits in its one column, so the button's empty
+   cell never pushes the chapter aside. */
+.moment > * { grid-column: 1; }
+.moment__open {
+  grid-row: 1; align-self: start;
+  width: 0; height: 0;
+  padding: 0; border: 0;
+  background: transparent; color: inherit;
+  cursor: pointer;
+}
+.moment__open::after {
+  content: "";
+  position: absolute; inset: 0; z-index: 1;
+  border-radius: inherit;
+  cursor: pointer;
+  transition: box-shadow var(--dur-short) var(--ease-out);
+}
+.moment__open:hover::after { box-shadow: inset 0 0 0 1px currentColor; }
+.moment__open:active::after { box-shadow: inset 0 0 0 2px currentColor; }
+.moment__open:focus-visible { outline: none; }
+.moment:has(.moment__open:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+.moment__open-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .moment__n { position: absolute; top: var(--space-md); right: var(--space-md); font-size: var(--text-xs); }
 
 /* ---------- Narrow screens ---------- */

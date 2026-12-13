@@ -5,9 +5,12 @@
 //
 // The open card is a modal dialog: focus moves into it and stays there, Esc,
 // a click outside or Close shut it, and focus goes back where it came from.
+// Without the scene (no WebGL, or a phone's ring without that card) it turns
+// over in place; with reduced motion it only fades in, already turned.
 import { gsap } from 'gsap';
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import type { Ring } from './ring/ring';
+import { motion } from './motion';
 
 type Pose = { p: Vector3; q: Quaternion; s: Vector3 };
 type Hooks = { lock: (on: boolean) => void };
@@ -30,7 +33,7 @@ export class CardFlip {
   private dest = { x: 0, y: 0, P: 1000 };
   open_ = false;
 
-  constructor(private ring: Ring, private hooks: Hooks) {
+  constructor(private ring: Ring | null, private hooks: Hooks) {
     const q = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
     this.root = q('[data-flip]');
     this.scrim = q('[data-flip-scrim]');
@@ -66,7 +69,9 @@ export class CardFlip {
     this.open_ = true;
     this.opener = opener ?? (document.activeElement as HTMLElement | null);
     const id = item.dataset.moment ?? '';
-    this.index = this.ring.indexOf(id);
+    // It flies from the scene only when the scene is live and holds the card.
+    this.index = this.ring && !motion.reduced ? this.ring.indexOf(id) : -1;
+    const quiet = motion.reduced;
 
     // The words, from the page's own list.
     const text = (sel: string) => item.querySelector(sel)?.textContent?.trim() ?? '';
@@ -93,7 +98,7 @@ export class CardFlip {
     this.card.style.setProperty('--card-w', `${w}px`);
 
     // The front: the very poster the scene carries.
-    const src = this.index >= 0 ? this.ring.posterCanvas(this.index) : null;
+    const src = this.ring?.posterCanvas(this.ring.indexOf(id)) ?? null;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.poster.width = Math.round(w * dpr);
     this.poster.height = Math.round(h * dpr);
@@ -104,45 +109,50 @@ export class CardFlip {
     this.setInert(true);
     this.hooks.lock(true);
 
-    const from = this.scenePose();
+    const flying = this.index >= 0;
     const to = this.centrePose();
-    const st = { t: 0, turn: 0 };
-    const draw = () => {
-      const cur = this.index >= 0 ? from : to;
-      this.applyPose(cur, to, st.t, st.turn);
-    };
-    if (this.index >= 0) this.ring.setHidden(this.index, true);
+    const from = flying ? this.scenePose() : to;
+    const st = { t: flying ? 0 : 1, turn: quiet ? 1 : 0 };
+    const draw = () => this.applyPose(from, to, st.t, st.turn);
+    if (flying) this.ring!.setHidden(this.index, true);
     else gsap.set(this.card, { opacity: 0 });
 
     this.tl?.kill();
-    this.tl = gsap
-      .timeline({ onUpdate: draw, onComplete: () => this.rest() })
-      .to(st, { t: 1, duration: 0.9, ease: 'power3.inOut' }, 0)
-      .to(st, { turn: 1, duration: 0.7, ease: 'power2.inOut' }, 0.32)
-      .to(this.scrim, { opacity: 1, duration: 0.5, ease: 'power1.out' }, 0)
-      .to(this.ring, { calm: 1, duration: 0.6 }, 0);
-    if (this.index < 0) this.tl.to(this.card, { opacity: 1, duration: 0.4 }, 0);
+    this.tl = gsap.timeline({ onUpdate: draw, onComplete: () => this.rest() });
+    this.tl.to(this.scrim, { opacity: 1, duration: quiet ? 0.2 : 0.5, ease: 'power1.out' }, 0);
+    if (flying) this.tl.to(st, { t: 1, duration: 0.9, ease: 'power3.inOut' }, 0);
+    if (!quiet) this.tl.to(st, { turn: 1, duration: 0.7, ease: 'power2.inOut' }, flying ? 0.32 : 0.05);
+    if (!flying) this.tl.to(this.card, { opacity: 1, duration: quiet ? 0.2 : 0.35 }, 0);
+    this.calm(1, 0.6);
     draw();
   }
 
   close() {
     if (!this.open_) return;
+    const flying = this.index >= 0;
+    const quiet = motion.reduced;
     const st = { t: 1, turn: 1 };
     const to = this.centrePose();
     const draw = () => {
       // Back to wherever the card is now: the ring has kept turning.
-      const home = this.index >= 0 ? this.scenePose() : to;
+      const home = flying ? this.scenePose() : to;
       this.applyPose(home, to, st.t, st.turn);
     };
     this.tl?.kill();
-    this.tl = gsap
-      .timeline({ onUpdate: draw, onComplete: () => this.done() })
-      .to(st, { turn: 0, duration: 0.55, ease: 'power2.inOut' }, 0)
-      .to(st, { t: 0, duration: 0.85, ease: 'power3.inOut' }, 0.12)
-      .to(this.scrim, { opacity: 0, duration: 0.6, ease: 'power1.in' }, 0.3)
-      .to(this.ring, { calm: 0, duration: 0.8 }, 0.2);
-    if (this.index < 0) this.tl.to(this.card, { opacity: 0, duration: 0.3 }, 0.5);
+    this.tl = gsap.timeline({ onUpdate: draw, onComplete: () => this.done() });
+    if (!quiet) this.tl.to(st, { turn: 0, duration: 0.55, ease: 'power2.inOut' }, 0);
+    if (flying) this.tl.to(st, { t: 0, duration: 0.85, ease: 'power3.inOut' }, 0.12);
+    else this.tl.to(this.card, { opacity: 0, duration: quiet ? 0.2 : 0.3 }, quiet ? 0 : 0.3);
+    this.tl.to(this.scrim, { opacity: 0, duration: quiet ? 0.2 : 0.6, ease: 'power1.in' }, quiet ? 0 : 0.3);
+    this.calm(0, 0.8);
     draw();
+  }
+
+  /** The scene slows while a card is open, apart from the card's own motion. */
+  private calm(to: number, duration: number) {
+    if (!this.ring) return;
+    gsap.killTweensOf(this.ring, 'calm');
+    gsap.to(this.ring, { calm: to, duration });
   }
 
   /** Landed: the card sits flat and still, so its text renders sharp. */
@@ -154,7 +164,8 @@ export class CardFlip {
 
   private done() {
     this.root.hidden = true;
-    if (this.index >= 0) this.ring.setHidden(this.index, false);
+    if (this.index >= 0) this.ring?.setHidden(this.index, false);
+    gsap.set(this.card, { opacity: 1 });
     this.setInert(false);
     this.hooks.lock(false);
     this.open_ = false;
@@ -164,7 +175,7 @@ export class CardFlip {
 
   /** The card's pose in the scene, in the page's pixels, y down. */
   private scenePose(): Pose {
-    const v = this.ring.cardView(this.index, _view);
+    const v = this.ring!.cardView(this.index, _view);
     this.stage.style.perspective = `${v.P}px`;
     this.stage.style.perspectiveOrigin = `${v.cx}px ${v.cy}px`;
     this.card.style.left = `${v.cx - this.size.w / 2}px`;
