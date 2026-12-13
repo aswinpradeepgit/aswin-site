@@ -2,71 +2,64 @@
 
 Aswin Pradeep's personal site. The facts live in [content.md](content.md): never add a fact, number, date or testimonial that isn't there.
 
-## Concept: Progressive Overload
+## Concept: Orbit
 
-The site gets heavier as the story goes on, the way training does. It should feel alive: a pulse, body heat and weight.
+Aswin's life as a ring of moments in 3D space. Each moment is a card; the cards orbit, unroll onto a floor and gather again.
 
-1. **Weight as typography.** One variable font, Roboto Flex (wght 100 to 1000, wdth 25 to 151, opsz, GRAD, YTUC). Chapter 1 is the thinnest weight with the most empty space. Each chapter adds load. Lockout is the heaviest and densest.
-2. **Flex.** Big headlines react to the cursor. Letters near the pointer swell in weight, like a muscle flexing, then relax. On touch, a tap flexes the word. The hero name ASWIN is the first thing people play with.
-3. **Body heat.** A full-screen WebGL background that looks like a thermal camera, kept restrained: near-black and warm tones, never a rainbow. The cursor leaves heat trails that slowly cool, and flexed letters heat the field behind them. The page warms chapter by chapter: coldest at Dead hang, hottest at Lockout.
-4. **Pulse.** A thin, live heartbeat line across the top, in place of a progress bar. Its rhythm speeds up deeper into the story: resting at the top, peaking at the transition, recovering at Spot me. Clicking it jumps between chapters.
-5. **The hard part.** In the Transition chapter, scrolling gets noticeably heavier (Lenis smoothing changes), the heartbeat peaks and the headline strains: its letters stretch on the width axis, as if under load. When you push through, it releases: the type snaps to full weight, the heat flares and scrolling goes light again. It should be felt, but subtle enough not to annoy.
-6. **Scroll velocity.** Fast scrolling stretches and skews type slightly. It springs back with a damped, physical feel. Nothing floaty.
-7. **Alive in real time.** A small Kerala-time (IST) clock with a line like "probably training" or "probably coding", from an easy-to-edit placeholder schedule. No locations.
+1. **Intro.** A minimal 0 to 100% loader in tiny mono figures, then the page opens. Top corners: the wordmark ASWIN PRADEEP, and a live clock, "Kerala, IN" with HH:MM:SS IST.
+2. **Hero.** A WebGL ring of about 12 cards spins into view and keeps slowly turning. Scrolling speeds it up, with motion blur and slight chromatic edges; dragging spins it with inertia; hovering a card tilts it toward the cursor. The name sits huge across the ring in heavy, condensed, italic Archivo; front cards pass over it, back cards pass behind it. Under it: "I waited years for the right time. This is me starting anyway."
+3. **Story.** Past the hero the ring unrolls and the cards settle onto an infinite perspective floor grid; the camera glides over it. Each chapter (Dead hang, The pull, The transition, Lockout) is a zone on the grid, and its text lights up letter by letter as you scroll. The transition gets the most dramatic camera move.
+4. **Spot me.** The cards lift off the grid and gather into a ring again around the call to action ("Start with me", "Say hi").
+5. **Cards.** Until there are photos, each card is a designed poster for a moment. Real photos and short clips drop in by adding files to `public/moments/` (see below).
 
-### The load ladder
+**Look:** a near-black base, one warm accent (burnt orange), off-white type. Big heavy condensed type and tiny monospace figures (the clock, frame numbers, angles). Thin rules. No cheap gradients, no glows.
 
-Display type moves up this ladder. Body copy stays readable at every step (400 to 500 weight, 16px or larger).
+References, for qualities only (never their layouts, code, assets or text): premotio.com (the spinning card ring, blur, chromatic edges), herasymenkox.com (the loader, the live clock), labs.griflan.com (the perspective floor grid, thin rules, mono corners), dkton.at (heavy italic condensed type, warm accent, letter-by-letter light-up, the entrance).
 
-| Stage | Display wght | Display wdth | Density | Heat | Pulse |
-| --- | --- | --- | --- | --- | --- |
-| Hero, at rest | 100, flexes toward 1000 | 100 | open | cold, resting | resting |
-| 01 Dead hang | 100 | 100 | the most empty space | coldest | resting |
-| 02 The pull | 340 | 100 | open | cool | rising |
-| 03 The transition | 560, strains to wdth 151, then snaps to 900 | 100 to 151 | tightening | warm, flares on release | peak |
-| 04 Lockout | 1000 | 112 | the densest | hottest | high |
-| 05 Spot me | 700 | 100 | settling | warm | recovering |
+## Cards and media
 
-All of these values live as tokens in `src/styles/tokens.css` and in `src/lib/chapters.ts`. Change them there, never inline.
+- The moments are one list in `src/content/moments.ts`: id, the poster's big line, its second line, a detail line and the chapter. Every word comes from content.md.
+- A card's photo or clip is found at build time by file name: `public/moments/<id>.jpg|jpeg|png|webp|avif` for a photo, `public/moments/<id>.mp4|webm` for a clip (muted, looped, about 3 to 8 seconds, 720px wide is plenty). Add the file, rebuild, done. Without a file the card is its poster.
+- The moments are also a real HTML list on the page: it is what screen readers, search and visitors without JavaScript or with reduced motion read.
 
 ## Stack
 
-- **Astro** (static output) + **Tailwind v4** (via `@tailwindcss/vite`) + **GSAP** for all animation + **Lenis** for scrolling + **OGL** for the background shader only. No React, no other runtime.
-- One `gsap.ticker` loop drives everything per frame: Lenis, the shader, the pulse and the flex. Never start a second `requestAnimationFrame` loop.
-- 21st.dev: search, reference and the free `check` review only (component code pulls are not available). React Bits and Hairline only where a piece clearly beats writing it here. Never use the `hairline-create` skill.
+- **Astro** (static output) + **Tailwind v4** (via `@tailwindcss/vite`) + **GSAP** for all animation + **Lenis** for scrolling + **Three.js** for the ring and the grid. No React, no other runtime.
+- One `gsap.ticker` loop (`src/lib/loop.ts`) drives Lenis and the scene. Never start a second `requestAnimationFrame` loop.
+- 21st.dev and React Bits: references and the free `check` review only. Never use the `hairline-create` skill.
 
 ## Design rules (Hallmark, custom direction)
 
-Hallmark is the lead design discipline. This is a **custom** run: the concept above is the direction, and no catalog theme applies. Its Floor is not optional:
+Hallmark is the design discipline, on a **custom** run: the concept above is the direction. Its Floor is not optional:
 
-- Every colour and font goes through a token in `src/styles/tokens.css`. No literal colour or `font-family` anywhere else.
-- Never `transition: all`. Never animate `width`, `height`, `top` or `left`. Type flexes through `font-variation-settings` and transforms only.
-- No eyebrows, no tracked capitals or small caps on labels, no middle-dot meta strings, no arrows glued to links, no decorative status dots, no emoji icons.
+- Every colour and font goes through a token in `src/styles/tokens.css`. No literal colour or `font-family` anywhere else. Canvas and WebGL code reads the same tokens at runtime (`src/lib/tokens.ts`).
+- Never `transition: all`. Never animate `width`, `height`, `top` or `left`.
+- Mono is the material for figures only: the clock, the loader count, frame numbers and angles. Labels and captions are the body face, sentence case, untracked. Capitals only in the wordmark and in display type.
+- No eyebrows, no middle-dot meta strings, no arrows glued to links, no decorative status dots, no emoji icons.
 - No em or en dashes in site copy. Curly quotes and apostrophes.
 - Never an invented metric, testimonial, logo wall or count. Placeholders are visible slots, never fake values.
 - `overflow-x: clip` on `html` and `body`. Heroes sized in `dvh`/`svh`, never `vh`.
 - Every interactive element has an instant `:focus-visible` ring.
-- About 80 words on any one screen. The hero is the name, one sentence and its actions, all visible at 1280 x 800.
+- About 80 words on any one screen. The hero is the name, one sentence and its action, all visible at 1280 x 800.
+- Anything that moves for more than 5 seconds pauses on hover and has a visible pause control ("Pause motion").
+- The palette: near-black, off-white, burnt orange. No purple, blue or green.
 - The CSS stamp (Hallmark's first lines in `src/styles/global.css`) stays current: update its fields and waivers when the design changes.
-- The palette is the thermal ramp only: near-black, oxblood, ember, burnt orange. No purple, blue or green anywhere, and never a rainbow ramp.
 
 ## Non-negotiables
 
-- **All copy is real HTML** and readable with JavaScript off. Canvases are `aria-hidden`. Split-letter headlines carry the real text for screen readers.
-- **Reduced motion** (`prefers-reduced-motion: reduce`): no velocity effects, no heavy scroll, a static warm background (no simulation), and type set at each chapter's final weight. The pulse line holds still.
-- **Smooth on a mid-range phone:** lower shader resolution on mobile, cap the pixel ratio, pause everything when the tab is hidden or the canvas is off screen.
-- **Contrast over the heat:** the field's brightest colour is capped so body ink keeps 4.5:1 and display ink keeps 3:1 everywhere. Check this whenever the ramp changes.
+- **All copy is real HTML** and readable with JavaScript off. Canvases are `aria-hidden`.
+- **Reduced motion** (`prefers-reduced-motion: reduce`): no spinning, no camera flights, no blur. A still ring and a normal, readable page with the moments as a list.
+- **Smooth on a mid-range phone:** fewer cards (8), smaller textures, a capped pixel ratio, and everything pauses when the tab is hidden or the ring is off screen.
 - **Muscle-up:** never imply Aswin can do one.
-- No locations beyond "Kerala time".
+- No locations beyond "Kerala" (Kerala time, "Kerala, IN" on the clock).
 
 ## Build phases
 
 Stop after each phase: commit, tell Aswin exactly what to try, report the FPS measured on desktop and in mobile emulation, and run the Hallmark sweep.
 
-- [x] **Phase A:** scaffold, the hero, the pulse line and the body-heat background, polished. No other chapters.
-- [ ] **Phase B:** chapters 1 and 2 with the weight progression.
-- [ ] **Phase C:** the hard part (chapter 3).
-- [ ] **Phase D:** Lockout, Spot me, the IST clock, mobile tuning, the full Hallmark audit, performance.
+- [x] **Phase A:** the loader, the hero ring, the clock and the name, polished. Only this screen.
+- [ ] **Phase B:** the ring unrolling onto the floor grid, and the chapters.
+- [ ] **Phase C:** Spot me, mobile tuning, the full Hallmark audit, performance.
 
 ## Commands
 
@@ -88,8 +81,10 @@ GitHub Pages from `aswinpradeepgit/aswin-site`, via `.github/workflows/deploy.ym
 
 ## Files
 
-- `src/pages/index.astro`: the page.
-- `src/components/`: one component per piece (Hero, Pulse, HeatField).
-- `src/lib/`: client modules: `loop.ts` (the one ticker), `beat.ts` (the shared heartbeat clock), `heat/` (the OGL simulation), `flex.ts` (the cursor flex), `pulse.ts`, `chapters.ts` (the load ladder).
+- `src/pages/index.astro`: the page. It finds each moment's media in `public/moments/` at build time.
+- `src/components/`: one component per piece (Loader, Corners, Hero, Moments).
+- `src/content/moments.ts`: the cards.
+- `src/lib/`: client modules: `loop.ts` (the one ticker), `motion.ts` (reduced motion and the pause control), `tokens.ts` (tokens at runtime), `clock.ts`, `loader.ts`, `ring/` (the Three.js ring, its shaders and the poster painter), `main.ts` (boot).
 - `src/styles/tokens.css`: every colour, font, size, space and easing. `global.css` imports it and carries the Hallmark stamp.
+- `public/fonts/`: Archivo (wdth 62 to 125, wght 100 to 900, roman and italic) and JetBrains Mono, Latin only, self-hosted, OFL.
 - `.hallmark/`: Hallmark's pre-flight cache and build log.

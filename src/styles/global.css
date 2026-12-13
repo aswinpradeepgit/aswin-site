@@ -1,9 +1,13 @@
-/* Hallmark · shape: Progressive Overload, one load-bearing first screen (phase A) · genre: atmospheric · theme: custom · job: join · idea: "the site gets heavier as the story goes on, the way training does" · vibe: "alive, warm, heavy, a pulse under skin"
- * paper: oklch(12.5% 0.012 40) · accent: oklch(76% 0.15 58) · display: Roboto Flex, variable wght 100 to 1000 and wdth 25 to 151 · body: Roboto Flex · hero: Ledge, the name rests on the floor of the screen and flexes under the cursor, sitting low on purpose like a loaded bar · nav: the pulse line, a live heartbeat that jumps between chapters · footer: none until phase D · imagery: none, a live thermal field in WebGL · signature: the name swelling under the cursor and heating the field behind it
- * axes: dark/display-heavy/warm · posture: drenched, the thermal field is the surface and the accent only marks focus · contrast: pass · fold: pass · hero-review: in-thread · fix · 3 findings · 1 resolved 2 answered · v2.0.0 */
-/* Hallmark · pre-emit critique: P5 H5 E4 S5 R4 V5 · weakest: E, letter flex reflows the word; widths are capped and centres measured at rest so the pointer never chases the letters */
-/* Hallmark · waive 44a · the name rests 24px off the bottom edge with the lede above it · a loaded bar sits on the floor; this Ledge hero is the concept */
-/* Hallmark · waive 29 · the thermal field fills the canvas behind the name · body heat is the concept; the ramp stops at L 58%, and with the cursor dwelling on each text block the worst measured is ink 5.0:1, ink-2 5.3:1 on the role line */
+/* Hallmark · shape: Orbit, one load-bearing first screen (phase A) · genre: atmospheric · theme: custom · job: join · idea: "a life as a ring of moments turning in space" · vibe: "heavy, kinetic, nocturnal, a slow orbit under hard type"
+ * paper: oklch(14.5% 0.009 50) · accent: oklch(66% 0.175 44) burnt orange · display: Archivo, wght 900, wdth 62, true italic · body: Archivo · outlier: JetBrains Mono, figures only (the clock, the loader count, frame numbers, angles) · hero: Orbit, the name laid over a turning ring of poster cards, the ring knocked back from every letter by a halo of paper · nav: a thin-ruled bar, wordmark left, live Kerala clock right · footer: none until phase C · imagery: designed posters of real moments, painted from the page's own list, replaced by Aswin's photos and clips dropped into public/moments · signature: the ring of moments turning behind the name, spun by scroll and drag
+ * axes: dark/display-condensed/warm · posture: restrained, the accent is the action, the focus ring, the loader fill and two of twelve posters · contrast: pass · fold: pass · hero-review: in-thread · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H5 E4 S4 R4 V5 · weakest: E, the first build let front cards pass over the name (73); the name now sits over the ring and the canvas clears a halo under each letter, matched to the text by measurement */
+/* Hallmark · waive 38ii · the one display head is set in Archivo's true italic, declared once in --display-style, font-synthesis none · the italic leans the name into the ring's turn */
+/* Hallmark · waive 6b · the name sits on the ring's axis by design, the sentence and the action hold the lower left, the readout the lower right · the ring turns around the name */
+/* Hallmark · waive 28b · a moment's clip lives in the moments list, below the fold and never the LCP, and exists only once Aswin drops one into public/moments · the ring plays the clip itself */
+/* Hallmark · dismissed 58 · the 94 words are the twelve moments as a poster grid, shown only with scripting off or reduced motion, under the first screen; phase B turns them into the chapters */
+/* Hallmark · dismissed 77 · phase A is one screen by the brief; the chapters, Spot me and the footer arrive in phases B and C */
+/* Hallmark · dismissed 28a · the list's pictures sit under the first screen, and only with scripting off or reduced motion; the ring paints the LCP */
 @import "tailwindcss";
 @import "./tokens.css";
 @import "./base.css";
@@ -20,6 +24,7 @@
   --color-accent: var(--color-accent);
   --font-body: var(--font-body);
   --font-display: var(--font-display);
+  --font-mono: var(--font-mono);
 }
 
 /* ---------- Page ---------- */
@@ -34,16 +39,13 @@ html.lenis, html.lenis body { height: auto; }
 .lenis:not(.lenis-autoToggle).lenis-stopped { overflow: clip; }
 
 body {
-  /* What shows with scripting off, or before the field's first frame:
-     a still, warm floor. The canvas paints over it. */
-  background: linear-gradient(to bottom, var(--heat-0) 30%, var(--heat-1) 68%, var(--heat-2));
-  background-attachment: fixed;
-  font-variation-settings: "wdth" 100;
-  font-optical-sizing: auto;
   font-synthesis: none;
   font-weight: 400;
+  font-stretch: 100%;
   caret-color: var(--color-accent);
 }
+
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 400; }
 
 .skip {
   position: absolute; left: var(--space-md); top: 0;
@@ -52,171 +54,281 @@ body {
   background: var(--color-ink); color: var(--color-paper);
   transform: translateY(-110%);
 }
-.skip:focus-visible { transform: translateY(calc(var(--pulse-height) + var(--space-xs))); outline-offset: 2px; }
+.skip:focus-visible { transform: translateY(calc(var(--bar-height) + var(--space-xs))); outline-offset: 2px; }
 
-/* ---------- The heat field ---------- */
+/* ---------- The loader ---------- */
 
-.heat {
-  position: fixed; inset: 0 0 auto 0;
-  z-index: 0;
-  width: 100%; height: 100lvh;
-  display: block;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity var(--dur-long) var(--ease-out);
+.loader {
+  position: fixed; inset: 0;
+  z-index: var(--z-modal);
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  padding: 0 var(--gutter) var(--space-xl);
+  background: var(--color-paper);
+  color: var(--color-ink-2);
+  /* The failsafe: if the script never finishes, the page still opens. */
+  animation: loader-failsafe 1ms linear 9s forwards;
 }
-.heat.is-live { opacity: 1; }
+.no-js .loader { display: none; }
+.loader__row { grid-row: 2; display: flex; align-items: baseline; gap: var(--space-3xs); padding-bottom: var(--space-sm); font-family: var(--font-mono); font-size: var(--text-xs); }
+.loader__count { color: var(--color-ink); }
+.loader__rule { grid-row: 3; height: var(--rule-hair); background: var(--color-rule); overflow: clip; }
+.loader__fill { display: block; height: 100%; background: var(--color-accent); transform: scaleX(0); transform-origin: 0 50%; }
+.loader.is-done { pointer-events: none; }
+@keyframes loader-failsafe { to { opacity: 0; visibility: hidden; } }
 
-main, .pulse { position: relative; z-index: var(--z-raised); }
+/* ---------- The bar ---------- */
 
-/* ---------- The pulse line ---------- */
-
-.pulse {
+.bar {
   position: fixed; inset: 0 0 auto 0;
   z-index: var(--z-sticky-nav);
-  height: var(--pulse-height);
+  height: var(--bar-height);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
+  gap: var(--space-md);
+  padding-inline: var(--edge);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
 }
-.pulse__trace {
+
+.wordmark {
+  justify-self: start;
+  font-family: var(--font-display);
+  font-size: var(--text-wordmark);
+  font-weight: var(--display-wght);
+  font-stretch: var(--display-wdth);
+  font-style: var(--display-style);
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--color-ink);
+  padding-block: var(--space-sm);
+}
+.wordmark:hover { color: var(--color-accent); }
+.wordmark:active { transform: translateY(1px); }
+.wordmark:focus-visible { outline-offset: 4px; }
+
+.clock {
+  display: flex; align-items: baseline; gap: var(--space-xs);
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1;
+  color: var(--color-ink-2);
+  white-space: nowrap;
+}
+.clock__zone { font-family: var(--font-mono); }
+.clock__time { color: var(--color-ink); min-width: 8ch; }
+.clock__time:empty { display: none; }
+
+/* ---------- The hero ---------- */
+
+.hero {
   position: relative;
-  height: 100%;
-  min-width: 0;
+  container-type: inline-size;
+  height: 100svh;
+  min-height: 34rem;
+  overflow: clip;
 }
-.pulse__trace canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-/* With scripting off the trace is a still line. */
-.pulse__still { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--color-ink-2); }
-.js .pulse__still { display: none; }
-.pulse__trace[data-jump="true"] { cursor: pointer; }
+
+/* The name. One line that cannot wrap, on the ring's axis, over the ring.
+   The canvas under it clears a halo of paper around each letter, so the ink
+   always sits on the page itself. Held at the container's width past 1440. */
+.name {
+  position: absolute; inset: 50% 0 auto 0;
+  z-index: var(--z-raised);
+  pointer-events: none;
+  transform: translateY(-50%);
+  margin: 0;
+  text-align: center;
+  font-size: min(var(--text-name), calc(var(--container) * 0.154));
+  font-weight: var(--display-wght);
+  font-stretch: var(--display-wdth);
+  font-style: var(--display-style);
+  line-height: 1;
+  letter-spacing: var(--tracking-display);
+  white-space: nowrap;
+  text-wrap: nowrap;
+  overflow-wrap: break-word;
+  min-width: 0;
+  color: var(--color-ink);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.name__text { display: inline-block; }
+/* Each line is measured on its own to cut the ring around it. */
+.name__line { display: inline-block; }
+
+.ring {
+  position: absolute; inset: 0;
+  z-index: var(--z-base);
+  width: 100%; height: 100%;
+  display: block;
+  touch-action: pan-y;
+  cursor: grab;
+}
+.ring.is-dragging { cursor: grabbing; }
+.ring.is-over-card { cursor: pointer; }
+.no-js .ring, .ring:not(.is-live) { visibility: hidden; }
+
+.hero__foot {
+  position: absolute; inset: auto 0 0 0;
+  z-index: var(--z-raised);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-lg) var(--gap-columns);
+  padding: var(--space-lg) var(--edge) var(--space-xl);
+  pointer-events: none;
+}
+.hero__foot > * { pointer-events: auto; }
+
+.hero__say { display: grid; justify-items: start; gap: var(--space-lg); }
+
+.lede {
+  max-width: 30ch;
+  font-size: var(--text-lead);
+  line-height: 1.3;
+  font-weight: 400;
+  color: var(--color-ink);
+  text-wrap: balance;
+}
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 48px;
+  padding: 0 var(--space-lg);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-size: var(--text-md);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+}
+.btn:hover { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-paper); }
+.btn:active { transform: translateY(1px); }
+.btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; transition: none; }
+.btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+
+.hero__aside { display: grid; justify-items: end; gap: var(--space-xs); }
+
+/* What is in front of the ring right now: frame, moment, angle. */
+.readout {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  align-items: baseline;
+  gap: var(--space-md);
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.2;
+  color: var(--color-ink-2);
+  white-space: nowrap;
+}
+.readout__label { font-size: var(--text-sm); color: var(--color-ink); }
+.readout__frame, .readout__angle { color: var(--color-ink-2); }
+.no-js .readout, .still .readout { display: none; }
 
 .motion-toggle {
   display: inline-flex; align-items: center;
   min-height: 44px;
-  margin-inline-end: calc(var(--gutter) - var(--space-xs));
+  margin-inline-end: calc(-1 * var(--space-xs));
   padding: 0 var(--space-xs);
   border: 0; background: transparent;
-  /* Ink, not ink-2: a cursor dwelling here can warm the field to 4.2:1 under ink-2. */
-  color: var(--color-ink);
+  color: var(--color-ink-2);
   font-size: var(--text-sm);
   line-height: 1;
   white-space: nowrap;
   text-decoration: underline transparent;
   text-underline-offset: 0.25em;
   cursor: pointer;
-  transition: text-decoration-color var(--dur-short) var(--ease-out);
+  transition: text-decoration-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
 }
-.motion-toggle:hover { text-decoration-color: currentColor; }
+.motion-toggle:hover { color: var(--color-ink); text-decoration-color: currentColor; }
 .motion-toggle:active { transform: translateY(1px); }
 .motion-toggle:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; transition: none; }
 .motion-toggle:disabled { opacity: 0.55; cursor: not-allowed; }
-.no-js .motion-toggle { display: none; }
+.no-js .motion-toggle, .still .motion-toggle { display: none; }
 
-/* ---------- Hero ---------- */
+/* ---------- The moments, as a list ---------- */
 
-.hero {
-  container-type: inline-size;
-  /* The name's line box is tighter than its font's content area; clip the
-     invisible overhang so the first screen never scrolls by itself. */
-  overflow: clip;
-  min-height: 100svh;
+.moments { padding-block: var(--section-gap-s); border-top: var(--rule-hair) solid var(--color-rule); }
+/* While the ring is live it carries the moments; the list stays for screen
+   readers and search. With scripting off or reduced motion it is the page. */
+.js:not(.still) .moments { position: absolute; inset: 0 auto auto 0; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.moments__title {
+  margin-bottom: var(--space-2xl);
+  font-size: var(--text-section);
+  font-weight: var(--display-wght);
+  font-stretch: var(--display-wdth);
+  font-style: var(--display-style);
+  line-height: 1.02;
+  max-width: 20ch;
+}
+
+.moments__list {
   display: grid;
-  grid-template-rows: auto minmax(var(--space-2xl), 1fr) auto auto;
-  padding-top: calc(var(--pulse-height) + var(--space-lg));
-  padding-bottom: var(--space-lg);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-md);
+  margin: 0; padding: 0;
+  list-style: none;
 }
 
-.hero__id {
-  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
-  gap: var(--space-2xs) var(--space-lg);
-  font-size: var(--text-sm);
-  color: var(--color-ink-2);
-}
-.hero__id a { text-decoration: none; color: var(--color-ink); font-variation-settings: "wght" 600, "wdth" 100; }
-.hero__id a:hover { text-decoration: underline; }
-.hero__id a:focus-visible { outline-offset: 4px; }
-
-.hero__foot {
+.moment {
+  position: relative;
+  aspect-ratio: 3 / 4;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: var(--space-lg) var(--gap-columns);
-  padding-bottom: var(--space-xl);
-}
-
-.lede {
-  max-width: 28ch;
-  font-size: var(--text-lead);
-  line-height: 1.22;
-  font-variation-settings: "wght" 300, "wdth" 100;
-  letter-spacing: -0.005em;
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  padding: var(--space-md);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
   color: var(--color-ink);
-  text-wrap: balance;
+  overflow: clip;
 }
-
-.lede span { display: block; text-wrap: balance; }
-
-.actions { display: flex; align-items: center; gap: var(--space-lg); }
-
-.btn {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-height: 48px;
-  padding: 0 var(--space-lg);
-  border: 1px solid var(--color-ink);
-  border-radius: var(--radius-pill);
-  background: var(--color-ink);
-  color: var(--color-paper);
-  font-size: var(--text-md);
-  font-variation-settings: "wght" 600, "wdth" 100;
+.moment--accent { background: var(--color-accent); color: var(--color-accent-ink); }
+.moment__media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.moment:has(.moment__media) > :not(.moment__media) { position: relative; }
+.moment__chapter { grid-row: 1; padding-bottom: var(--space-xs); border-bottom: var(--rule-hair) solid currentColor; font-size: var(--text-sm); }
+.moment__big {
+  grid-row: 3;
+  font-size: var(--text-2xl);
+  font-weight: var(--display-wght);
+  font-stretch: var(--display-wdth);
+  font-style: var(--display-style);
   line-height: 1;
-  white-space: nowrap;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out);
 }
-.btn:hover { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-ink); }
-.btn:active { transform: translateY(1px); }
-.btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; transition: none; }
-.btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+.moment__label { grid-row: 4; font-size: var(--text-md); font-weight: 700; }
+.moment__detail { grid-row: 5; padding-top: var(--space-xs); font-size: var(--text-md); line-height: 1.4; }
+.moment__n { position: absolute; top: var(--space-md); right: var(--space-md); font-size: var(--text-xs); }
 
-.btn--quiet { background: var(--color-paper); color: var(--color-ink); border-color: var(--color-rule); }
-.btn--quiet:hover { background: var(--color-paper-3); border-color: var(--color-muted); color: var(--color-ink); }
+/* ---------- Narrow screens ---------- */
 
-/* The name. One line that cannot wrap; each letter flexes on its own axes. */
-.name {
-  margin: 0;
-  font-size: var(--text-name);
-  line-height: 0.74;
-  font-weight: 400;
-  letter-spacing: var(--tracking-display);
-  white-space: nowrap;
-  overflow-wrap: break-word;
-  min-width: 0;
-  text-wrap: nowrap;
-  font-optical-sizing: auto;
-  user-select: none;
-  -webkit-user-select: none;
-  touch-action: manipulation;
-}
-.name__word { display: block; padding-bottom: 0.02em; }
-.name__l {
-  display: inline-block;
-  font-variation-settings: "wght" var(--load-hero-wght), "wdth" var(--load-hero-wdth), "YTUC" var(--rest-ytuc);
-  transform-origin: 50% 100%;
-}
 @media (max-width: 60rem) {
-  .hero__foot { grid-template-columns: minmax(0, 1fr); padding-bottom: var(--space-lg); }
+  .moments__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .readout { grid-template-columns: auto auto; }
+  .readout__angle { display: none; }
 }
 
 @media (max-width: 40rem) {
-  .hero__id { flex-direction: column; }
-  .actions { gap: var(--space-md); }
+  /* Phones: the name stands in two lines, twice the size. */
+  .name { font-size: var(--text-name-phone); }
+  .name__text { display: inline-flex; flex-direction: column; align-items: center; }
+  .hero__foot { grid-template-columns: minmax(0, 1fr); padding-bottom: var(--space-lg); }
+  /* The pause control rides beside the action, on its row. */
+  .hero__aside { position: absolute; right: var(--edge); bottom: calc(var(--space-lg) + var(--space-3xs)); }
+  .readout { display: none; }
+  .clock__place { display: none; }
+  .moments__list { grid-template-columns: minmax(0, 1fr); }
+  .moment { aspect-ratio: auto; min-height: 22rem; }
 }
 
 /* ---------- Reduced motion ---------- */
 
 @media (prefers-reduced-motion: reduce) {
-  .heat { transition: none; }
-  .motion-toggle { display: none; }
-  .btn, .motion-toggle { transition: none; }
+  .loader { display: none; }
+  .btn, .motion-toggle, .wordmark { transition: none; }
 }

@@ -1,0 +1,41 @@
+---
+// The moments as a real list. It is the ring's source: the posters are painted
+// from these items, so the words exist once. Screen readers and search read it
+// always; it shows as a page of posters with scripting off or reduced motion,
+// and steps out of sight while the ring is live (Phase B makes it the story).
+import type { Moment } from '../content/moments';
+
+export type MomentWithMedia = Moment & { media?: { src: string; kind: 'image' | 'video' } };
+interface Props { items: MomentWithMedia[] }
+const { items } = Astro.props;
+---
+
+<section class="moments" id="moments" aria-labelledby="moments-title">
+  <div class="container">
+    <h2 class="moments__title" id="moments-title">The moments so far</h2>
+    <ol class="moments__list" role="list">
+      {items.map((m, i) => (
+        <li
+          class:list={['moment', { 'moment--accent': m.accent }]}
+          data-moment={m.id}
+          data-big={m.big}
+          data-label={m.label}
+          data-detail={m.detail}
+          data-chapter={`${m.chapter.n} ${m.chapter.name}`}
+          data-accent={m.accent ? 'true' : undefined}
+          data-phone={m.phone ? 'true' : undefined}
+          data-media={m.media?.src}
+          data-kind={m.media?.kind}
+        >
+          {m.media?.kind === 'image' && <img class="moment__media" src={m.media.src} alt="" loading="lazy" decoding="async" />}
+          {m.media?.kind === 'video' && <video class="moment__media" src={m.media.src} muted loop playsinline preload="metadata" aria-hidden="true"></video>}
+          <p class="moment__chapter">{m.chapter.name}</p>
+          <h3 class="moment__big">{m.big}</h3>
+          <p class="moment__label">{m.label}</p>
+          <p class="moment__detail">{m.detail}</p>
+          <span class="moment__n num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>

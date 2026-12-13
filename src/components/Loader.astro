@@ -1,0 +1,13 @@
+---
+// The intro: a count from 0 to 100 in tiny figures and a hairline that fills
+// with it, tied to what is really loading (faces, posters, media). It exists
+// only with scripting on, and a CSS failsafe lifts it if the script never ends.
+---
+
+<div class="loader" data-loader aria-hidden="true">
+  <div class="loader__row">
+    <span class="loader__count num" data-loader-count>000</span>
+    <span class="loader__unit">%</span>
+  </div>
+  <div class="loader__rule"><span class="loader__fill" data-loader-fill></span></div>
+</div>

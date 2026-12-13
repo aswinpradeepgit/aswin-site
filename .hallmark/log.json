@@ -1,5 +1,29 @@
 [
  {
+  "shape": "Orbit (custom), phase A: one load-bearing first screen",
+  "theme": "custom",
+  "axes": "dark/display-condensed/warm",
+  "hero": "orbit: the name over a turning WebGL ring of poster cards, knocked out by a halo",
+  "nav": "thin-ruled bar, wordmark left, live Kerala clock right",
+  "footer": "none (phase C)",
+  "imagery": "painted posters of real moments; photo and clip slots in public/moments",
+  "photos": 0,
+  "entry": "a 0 to 100 loader lifts, the ring rises edge-on and spins into place, the name sweeps in",
+  "fingerprint": "orbit-hero / ruled-bar / no-footer / webgl-card-ring / poster-cards / single-screen",
+  "sections": [
+   "hero"
+  ],
+  "signature": "the ring of moments turning behind the name, spun by scroll and drag",
+  "waived": [
+   "38ii",
+   "6b",
+   "28b"
+  ],
+  "prompt": "Orbit: Aswin Pradeep life as a ring of moments in 3D space; loader, hero ring, clock, name (phase A)",
+  "mode": "build",
+  "date": "2026-12-13"
+ },
+ {
   "shape": "Progressive Overload (custom), phase A: one load-bearing first screen",
   "theme": "custom",
   "axes": "dark/display-heavy/warm",

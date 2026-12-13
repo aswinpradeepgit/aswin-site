@@ -1,14 +1,30 @@
 /* The token block. Every colour, face, size, space and easing on the site
-   comes from here. The heat field (WebGL) and the pulse line (canvas) read
-   these same tokens at runtime, so this file is the only place to change them. */
+   comes from here. The ring (WebGL) and its posters (canvas 2D) read these
+   same tokens at runtime through src/lib/tokens.ts, so this file is the only
+   place to change them. */
 
-/* Roboto Flex, cut to the axes the concept uses (wght, wdth, opsz, YTUC) and
-   to Latin. Rebuild with scripts/build-font.sh. SIL Open Font License. */
+/* Archivo, Latin, the width axis (62 to 125) and the weight axis (100 to 900),
+   roman and italic. JetBrains Mono for figures. Both SIL Open Font License. */
 @font-face {
-  font-family: "Roboto Flex";
-  src: url("/fonts/roboto-flex-load.woff2") format("woff2-variations"), url("/fonts/roboto-flex-load.woff2") format("woff2");
-  font-weight: 100 1000;
-  font-stretch: 25% 151%;
+  font-family: "Archivo";
+  src: url("/fonts/archivo-wdth.woff2") format("woff2-variations"), url("/fonts/archivo-wdth.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Archivo";
+  src: url("/fonts/archivo-wdth-italic.woff2") format("woff2-variations"), url("/fonts/archivo-wdth-italic.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/jetbrains-mono.woff2") format("woff2-variations"), url("/fonts/jetbrains-mono.woff2") format("woff2");
+  font-weight: 100 800;
   font-style: normal;
   font-display: swap;
 }
@@ -17,78 +33,63 @@
   /* Space */
   --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
 
-  /* Type scale */
-  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.5625rem; --text-2xl: 1.953rem; --text-3xl: 2.441rem;
-  --text-display-s: clamp(2.25rem, 4vw + 0.5rem, 3.75rem); --text-display: clamp(2.75rem, 5vw + 1rem, 5.25rem);
+  /* Type scale. Body 16px; the figures are a step under it. */
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.5625rem; --text-2xl: 1.953rem; --text-3xl: 2.441rem;
+  --text-display: clamp(2.75rem, 5vw + 1rem, 5.25rem);
   --text-section: clamp(2rem, 2.5vw + 1rem, 3.5rem); --text-title: clamp(1.25rem, 0.75vw + 0.875rem, 1.625rem);
-  --text-lead: clamp(1.5rem, 1.1vw + 0.8rem, 1.875rem);
-  /* The hero name: 34% of the hero's inline size puts ASWIN at rest across
-     80% of the container, leaving room for a letter to swell into. */
-  --text-name: 33.6cqi;
+  --text-lead: clamp(1.125rem, 0.6vw + 0.9rem, 1.375rem);
+  /* The name across the ring: one line, ASWIN PRADEEP at full weight, the
+     narrowest width and italic, spans about 90% of the hero's inline size. */
+  --text-name: 15.4cqi;
+  /* Phones stack it: PRADEEP, the longer line, across about 88%. */
+  --text-name-phone: 28cqi;
+  --text-wordmark: 1.0625rem;
+
+  /* The display cut: heavy, condensed, italic. */
+  --display-wght: 900; --display-wdth: 62%; --display-style: italic;
 
   /* Motion. Physical, never floaty: fast out, firm settle. */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
 
   /* Layout */
-  --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
-  --pulse-height: 36px;
+  --container: 1440px; --gutter: 40px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
+  --bar-height: 56px;
+  /* Full-bleed chrome keeps to the container's edges past 1440. */
+  --edge: max(var(--gutter), calc((100% - var(--container)) / 2));
   --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
 
-  /* The thermal ramp, coldest to hottest. Hue stays between 24 and 52:
-     near-black, oxblood, ember, burnt orange. Never purple, blue or green.
-     --heat-5 is capped at L 58%: display ink keeps 3:1 and more over the
-     hottest field, and small text sits on its own surface or in the cool
-     band at the top, where the shader keeps the field dark. */
-  --heat-0: oklch(12.5% 0.012 40);
-  --heat-1: oklch(16% 0.032 28);
-  --heat-2: oklch(23% 0.07 24);
-  --heat-3: oklch(33% 0.115 28);
-  --heat-4: oklch(45% 0.145 38);
-  --heat-5: oklch(58% 0.15 52);
+  /* Surfaces and ink. Near-black and off-white, both tinted toward the
+     accent's hue so nothing reads as a stock grey. */
+  --color-paper: oklch(14.5% 0.009 50);
+  --color-paper-2: oklch(18.5% 0.011 50);
+  --color-paper-3: oklch(23% 0.013 50);
+  --color-ink: oklch(94.5% 0.012 80);
+  --color-ink-2: oklch(80% 0.012 75);
+  --color-muted: oklch(64% 0.012 70);
+  --color-rule: oklch(30% 0.011 60);
 
-  /* Surfaces and ink */
-  --color-paper: var(--heat-0);
-  --color-paper-2: oklch(16.5% 0.016 38);
-  --color-paper-3: oklch(21% 0.02 36);
-  --color-ink: oklch(95.5% 0.014 75);
-  --color-ink-2: oklch(87% 0.022 65);
-  --color-muted: oklch(66% 0.03 55);
-  --color-rule: oklch(34% 0.02 45);
+  /* The one accent: burnt orange. A signal and one card colour, never a wash. */
+  --color-accent: oklch(66% 0.175 44);
+  --color-accent-ink: oklch(14.5% 0.009 50);
+  --color-focus: oklch(71% 0.19 46);
+  --color-error: oklch(66% 0.19 30); --color-success: oklch(76% 0.14 75);
 
-  /* The accent is heat itself: a signal for focus and hover, never a fill. */
-  --color-accent: oklch(76% 0.15 58);
-  --color-accent-ink: var(--heat-0);
-  --color-focus: oklch(80% 0.16 62);
-  --color-error: oklch(68% 0.17 30); --color-success: oklch(72% 0.12 130);
+  /* Faces: Archivo carries the display and the body; mono is for figures only. */
+  --font-display: "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-  /* One family carries the whole site: the weight is the story. */
-  --font-display: "Roboto Flex", ui-sans-serif, system-ui, sans-serif;
-  --font-body: "Roboto Flex", ui-sans-serif, system-ui, sans-serif;
-  --font-outlier: var(--font-body);
-
-  /* The load ladder (CLAUDE.md). Display weight and width per stage. */
-  --load-hero-wght: 100; --load-hero-wdth: 100;
-  --load-1-wght: 100;    --load-1-wdth: 100;
-  --load-2-wght: 340;    --load-2-wdth: 100;
-  --load-3-wght: 560;    --load-3-wdth: 100; --load-3-strain-wdth: 151; --load-3-release-wght: 900;
-  --load-4-wght: 1000;   --load-4-wdth: 112;
-  --load-5-wght: 700;    --load-5-wdth: 100;
-  /* How far a flexed letter swells */
-  --flex-wght: 1000; --flex-wdth: 94; --flex-ytuc: 760; --rest-ytuc: 712;
-  /* A clench works the whole word in place: full weight, width pulled in to fit */
-  --clench-wdth: 44;
+  /* The ring, read by src/lib/ring. Turns per second at rest, how hard a
+     wheel tick and a drag push it, and how fast it settles. */
+  --ring-cards: 12; --ring-cards-phone: 8;
+  --ring-idle: 0.028; --ring-wheel: 0.00032; --ring-drag: 0.0011; --ring-damping: 2.6;
 
   /* Shapes */
-  --radius-card: 2px; --radius-pill: 999px; --rule-hair: 1px; --shadow-card: none;
-  --tracking-display: -0.01em;
+  --radius-card: 2px; --radius-pill: 999px; --rule-hair: 1px;
+  --tracking-display: -0.005em;
 }
 
-/* Gutters and section gaps step down in base.css */
-@media (max-width: 60rem) { :root { --pulse-height: 32px; } }
-/* Phones: no hover, so the tap's clench is the main event. The name is sized
-   so a full-weight clench (wght 1000 at wdth 25, the narrowest heavy cut, about
-   2.56em) still fits; a finger dragged across it swells letters narrower. */
 @media (max-width: 40rem) {
-  :root { --text-name: 37.5cqi; --flex-wdth: 55; --clench-wdth: 25; }
+  :root { --bar-height: 48px; --text-wordmark: 0.9375rem; }
 }

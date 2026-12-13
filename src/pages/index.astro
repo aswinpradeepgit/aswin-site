@@ -1,15 +1,33 @@
 ---
+import fs from 'node:fs';
+import path from 'node:path';
 import Base from '../layouts/Base.astro';
-import HeatField from '../components/HeatField.astro';
-import Pulse from '../components/Pulse.astro';
+import Loader from '../components/Loader.astro';
+import Corners from '../components/Corners.astro';
 import Hero from '../components/Hero.astro';
+import Moments, { type MomentWithMedia } from '../components/Moments.astro';
+import { moments } from '../content/moments';
+
+// Drop a photo or a clip into public/moments/ named after a moment's id and
+// that card shows it. Found here, at build time; nothing to register.
+const dir = path.join(process.cwd(), 'public', 'moments');
+const files = fs.existsSync(dir) ? fs.readdirSync(dir) : [];
+const IMAGE = ['.jpg', '.jpeg', '.png', '.webp', '.avif'];
+const VIDEO = ['.mp4', '.webm'];
+const items: MomentWithMedia[] = moments.map((m) => {
+  const file = files.find((f) => path.parse(f).name === m.id && [...IMAGE, ...VIDEO].includes(path.extname(f).toLowerCase()));
+  if (!file) return m;
+  const kind = VIDEO.includes(path.extname(file).toLowerCase()) ? 'video' : 'image';
+  return { ...m, media: { src: `/moments/${file}`, kind } };
+});
 ---
 
 <Base>
-  <HeatField />
-  <Pulse />
+  <Loader />
+  <Corners />
   <main id="main">
     <Hero />
+    <Moments items={items} />
   </main>
 </Base>
 

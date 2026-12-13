@@ -2,7 +2,7 @@
 import '../styles/global.css';
 import tokens from '../styles/tokens.css?raw';
 // The browser chrome takes the page's own paper colour, read from the tokens.
-const paper = /--heat-0:\s*([^;]+);/.exec(tokens)?.[1].trim();
+const paper = /--color-paper:\s*([^;]+);/.exec(tokens)?.[1].trim();
 
 interface Props {
   title?: string;
@@ -30,8 +30,15 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta property="og:url" content={canonical} />
     <meta property="og:type" content="website" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preload" href="/fonts/roboto-flex-load.woff2" as="font" type="font/woff2" crossorigin />
-    <script is:inline>document.documentElement.classList.replace('no-js', 'js');</script>
+    <link rel="preload" href="/fonts/archivo-wdth-italic.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/archivo-wdth.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin />
+    <script is:inline>
+      // Scripting is on: the loader and the live ring take over. Reduced motion
+      // is read here too, so the first paint already knows which page it is.
+      document.documentElement.classList.replace('no-js', 'js');
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('still');
+    </script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>

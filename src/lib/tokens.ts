@@ -51,3 +51,15 @@ export function toRgbString(col: Oklch, alpha = 1) {
   });
   return `rgb(${enc[0]} ${enc[1]} ${enc[2]} / ${alpha})`;
 }
+
+/** A colour token as sRGB channels from 0 to 1 (for shaders). */
+export function tokenRgb01(name: string, fallback: Oklch): [number, number, number] {
+  const m = toRgbString(tokenOklch(name, fallback)).match(/rgb\((\d+) (\d+) (\d+)/);
+  if (!m) return [0, 0, 0];
+  return [Number(m[1]) / 255, Number(m[2]) / 255, Number(m[3]) / 255];
+}
+
+/** A colour token as a canvas 2D colour string. */
+export function tokenCss(name: string, fallback: Oklch, alpha = 1) {
+  return toRgbString(tokenOklch(name, fallback), alpha);
+}

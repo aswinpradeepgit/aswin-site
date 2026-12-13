@@ -1,32 +1,28 @@
 ---
-// The first screen. The name rests on the floor of the screen; letters near
-// the pointer swell like a muscle (src/lib/flex.ts) and heat the field behind
-// them. The full name is real text for screen readers and search; the split
-// letters are the same word, drawn.
-const name = 'ASWIN';
+// The first screen. The name is real text, laid over the ring; the ring's
+// canvas clears a halo of paper around every letter, so cards pass behind the
+// name and never under its ink. The foot holds
+// the one sentence, the action, a live readout of the card in front, and the
+// pause control the turning ring needs.
 const email = 'aswinpradeep15@gmail.com';
 ---
 
-<section class="hero container" id="top" data-chapter="top" aria-labelledby="hero-name">
-  <div class="hero__id">
-    <a href="#top" aria-label="Aswin Pradeep, back to the top">Aswin Pradeep</a>
-    <p>Software engineer, AI enthusiast, lifter.</p>
-  </div>
-
-  <div class="hero__space" aria-hidden="true"></div>
+<section class="hero" id="top" aria-labelledby="hero-name">
+  <h1 class="name" id="hero-name" data-name><span class="name__text" data-name-text><span class="name__line" data-name-line>ASWIN</span> <span class="name__line" data-name-line>PRADEEP</span></span></h1>
+  <canvas class="ring" data-ring aria-hidden="true"></canvas>
 
   <div class="hero__foot">
-    <p class="lede"><span>I waited years for the right time.</span> <span>This is me starting anyway.</span></p>
-    <div class="actions">
-      <a class="btn" href="#spot-me">Start with me</a>
-      <a class="btn btn--quiet" href={`mailto:${email}`}>Say hi</a>
+    <div class="hero__say">
+      <p class="lede">I waited years for the right time. This is me starting anyway.</p>
+      <a class="btn" href={`mailto:${email}`}>Say hi</a>
+    </div>
+    <div class="hero__aside">
+      <p class="readout" data-readout aria-hidden="true">
+        <span class="readout__frame num" data-readout-frame>01/12</span>
+        <span class="readout__label" data-readout-label>2022, Dead hang</span>
+        <span class="readout__angle num" data-readout-angle>000.0°</span>
+      </p>
+      <button class="motion-toggle" type="button" data-motion-toggle aria-pressed="false">Pause motion</button>
     </div>
   </div>
-
-  <h1 class="name" id="hero-name" data-flex>
-    <span class="visually-hidden">Aswin Pradeep</span>
-    <span class="name__word" aria-hidden="true">
-      {name.split('').map((l) => <span class="name__l">{l}</span>)}
-    </span>
-  </h1>
 </section>
