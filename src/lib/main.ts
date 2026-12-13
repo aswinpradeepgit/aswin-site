@@ -43,7 +43,7 @@ function hasWebGL() {
 const CHAPTER_NAMES: Record<string, string> = { '01': 'Dead hang', '02': 'The pull', '03': 'The transition', '04': 'Lockout' };
 const SHOT_ZONE: Record<string, string> = {
   hang: '01', 'hang-out': '01', pull: '02', 'pull-out': '02',
-  transition: '03', 'transition-swing': '03', 'transition-out': '03', lockout: '04', 'lockout-out': '04',
+  transition: '03', 'transition-swing': '03', 'transition-out': '03', lockout: '04',
 };
 
 export function boot() {
@@ -52,7 +52,8 @@ export function boot() {
   const loaderEl = document.querySelector<HTMLElement>('[data-loader]');
   const canvas = document.querySelector<HTMLCanvasElement>('[data-ring]');
   const nameText = document.querySelector<HTMLElement>('[data-name-text]');
-  const toggle = document.querySelector<HTMLButtonElement>('[data-motion-toggle]');
+  // The pause control: one in the hero, one at Spot me, where the ring turns again.
+  const toggles = [...document.querySelectorAll<HTMLButtonElement>('[data-motion-toggle]')];
   const frameEl = document.querySelector<HTMLElement>('[data-readout-frame]');
   const labelEl = document.querySelector<HTMLElement>('[data-readout-label]');
   const angleEl = document.querySelector<HTMLElement>('[data-readout-angle]');
@@ -135,14 +136,14 @@ export function boot() {
     }
     ring?.setPlaying(motion.live);
     if (ring) ring.kinetic = !motion.reduced;
-    if (toggle) {
+    for (const toggle of toggles) {
       toggle.textContent = motion.paused ? 'Play motion' : 'Pause motion';
       toggle.setAttribute('aria-pressed', String(motion.paused));
     }
   };
   apply();
   onMotionChange(apply);
-  toggle?.addEventListener('click', () => setPaused(!motion.paused));
+  for (const toggle of toggles) toggle.addEventListener('click', () => setPaused(!motion.paused));
   onFrame((time) => lenis?.raf(time * 1000), 0);
 
   // The card flip: every moment opens to its story, from the scene when it
@@ -196,6 +197,10 @@ export function boot() {
   r.setStrobe(strobe.x, strobe.z);
   r.setSpine(spine);
 
+  // Spot me: past Lockout the cards lift off the floor and gather into a ring
+  // again, standing on the path a little beyond the last chapter's block.
+  const spotAt: [number, number] = [zones['04']?.focus[0] ?? 0, (zones['04']?.focus[2] ?? -40) - 10];
+
   // The path: every [data-shot] screen is a stop, reached as that screen
   // centres in the view. The hero is the first stop, at the top.
   type Stop = { name: string; y: number; shot: Shot };
@@ -206,12 +211,35 @@ export function boot() {
     const sy = window.scrollY;
     const list: Stop[] = [{ name: 'hero', y: 0, shot: r.heroShot() }];
     document.querySelectorAll<HTMLElement>('[data-shot]').forEach((el) => {
-      const shot = shotFor(el.dataset.shot ?? '', zones, portrait());
+      const name = el.dataset.shot ?? '';
+      const shot = name === 'spot' ? r.ringShot(...spotAt) : shotFor(name, zones, portrait());
       if (!shot) return;
       const b = el.getBoundingClientRect();
       list.push({ name: el.dataset.shot ?? '', y: b.top + sy + b.height / 2 - vh / 2, shot });
     });
     stops = list.sort((a, b) => a.y - b.y);
+    // Words no card may cover at full strength: the story's titles, kept
+    // lines and captions, and Spot me's words. A card passing under them
+    // fades. Each line of text is a box.
+    const boxes: [number, number, number, number][] = [];
+    document.querySelectorAll<HTMLElement>('.chapter__title, .chapter__line, .chapter__text p, [data-clear]').forEach((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const lines: DOMRect[] = [];
+      for (const q of range.getClientRects()) {
+        if (q.width < 2 || q.height < 2) continue;
+        const line = lines.find((l) => Math.abs(l.top - q.top) < q.height * 0.5);
+        if (line) {
+          const l = Math.min(line.left, q.left);
+          const rt = Math.max(line.right, q.right);
+          line.x = l;
+          line.width = rt - l;
+          line.height = Math.max(line.height, q.bottom - line.top);
+        } else lines.push(DOMRect.fromRect(q));
+      }
+      for (const l of lines) boxes.push([l.left - 10, l.top + sy - 8, l.right + 10, l.bottom + sy + 8]);
+    });
+    r.setClear(boxes);
     // Framing: the subject beside the text on wide screens, above it on narrow ones.
     const w = window.innerWidth;
     r.frameShift = w < 640 ? { x: 0, y: 0.34 } : w < 960 ? { x: 0.24, y: 0.12 } : { x: 0.34, y: 0 };
@@ -337,9 +365,16 @@ export function boot() {
       const b = stops[i + 1];
       const t = Math.min(1, Math.max(0, (ys - a.y) / Math.max(1, b.y - a.y)));
       mixShot(a.shot, b.shot, ease(t), target);
-      // The ring comes down over the way to the first chapter.
+      // The ring comes down over the way to the first chapter, and gathers
+      // again over the way from Lockout to Spot me, where it stands.
       const first = stops[1].y;
-      r.unroll = Math.min(1, Math.max(0, (ys - vh * 0.06) / Math.max(1, first * 0.9 - vh * 0.06)));
+      const down = Math.min(1, Math.max(0, (ys - vh * 0.06) / Math.max(1, first * 0.9 - vh * 0.06)));
+      const from = stops.find((s) => s.name === 'lockout');
+      const to = stops.find((s) => s.name === 'spot');
+      const g = from && to ? Math.min(1, Math.max(0, (ys - from.y - vh * 0.1) / Math.max(1, to.y - from.y - vh * 0.1))) : 0;
+      r.unroll = g > 0 ? 1 - ease(g) : down;
+      if (g > 0) r.anchor.set(spotAt[0], 0, spotAt[1]);
+      else r.anchor.set(0, 0, 0);
       const nowStory = r.unroll > 0.5;
       const zone = SHOT_ZONE[(ys - a.y < b.y - ys ? a : b).name];
       if (nowStory !== inStory || (nowStory && zone && labelEl && labelEl.textContent !== CHAPTER_NAMES[zone])) {

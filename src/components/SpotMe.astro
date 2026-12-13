@@ -1,0 +1,36 @@
+---
+// Spot me: the close. Past Lockout the cards lift off the floor and gather
+// into a ring again, slowly turning around this screen (src/lib/main.ts).
+// It leads with "Start with me" once there is somewhere to follow along
+// (profile.followUrl); until then "Say hi" is the primary action. Words from
+// content.md; the sign-off is a kept line, word for word.
+import { links, profile } from '../content/profile';
+const follow = profile.followUrl;
+---
+
+<section class="spot" id="spot-me" aria-labelledby="spot-title">
+  <div class="spot__screen" data-shot="spot">
+    <div class="spot__head" data-clear>
+      <p class="chapter__n num">05</p>
+      <h2 class="spot__title" id="spot-title" data-light>Spot me</h2>
+    </div>
+    <div class="spot__open" data-clear>
+      <h3 class="spot__label">Open to</h3>
+      <ul class="spot__list" role="list">
+        <li>People starting their own comeback</li>
+        <li>Collaborations with creators</li>
+        <li>AI engineering opportunities</li>
+      </ul>
+    </div>
+    <div class="spot__actions" data-clear>
+      {follow && <a class="btn" href={follow}>Start with me</a>}
+      <a class:list={[follow ? 'spot__quiet' : 'btn']} href={`mailto:${links.email}`}>Say hi</a>
+    </div>
+    <ul class="spot__links" role="list" data-clear>
+      <li><a href={links.github}>GitHub</a></li>
+      <li><a href={links.linkedin}>LinkedIn</a></li>
+    </ul>
+    <blockquote class="spot__sign" data-clear><p>“Strength is a slow build.”</p></blockquote>
+  </div>
+  <button class="motion-toggle spot__pause" type="button" data-motion-toggle aria-pressed="false">Pause motion</button>
+</section>

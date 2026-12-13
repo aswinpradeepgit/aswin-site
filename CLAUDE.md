@@ -9,7 +9,7 @@ Aswin's life as a ring of moments in 3D space. Each moment is a card; the cards 
 1. **Intro.** A minimal 0 to 100% loader in tiny mono figures, then the page opens. Top corners: the wordmark ASWIN PRADEEP, and a live clock, "Kerala, IN" with HH:MM:SS IST.
 2. **Hero.** A WebGL ring of about 12 cards spins into view and keeps slowly turning. Scrolling speeds it up, with motion blur and slight chromatic edges; dragging spins it with inertia; hovering a card tilts it toward the cursor. The ring orbits the name like Saturn's rings: tilted about 18°, about 1.4 times as wide as the name, which is set in heavy, condensed, italic Archivo and drawn in the scene between the ring's halves. It is drawn over every card, so no card ever covers it, on a thin dark halo; a front card fades to about 35% while it passes under it. It stays readable through the spin, the drag and the kinetic lean. On phones it stands in two lines, by the same rules. Under it: "I waited years for the right time. This is me starting anyway."
 3. **Story.** Past the hero the ring unrolls and the cards settle onto an infinite perspective floor grid; the camera glides over it. Each chapter (Dead hang, The pull, The transition, Lockout) is a zone on the grid, and its text lights up letter by letter as you scroll. The transition gets the most dramatic camera move.
-4. **Spot me.** The cards lift off the grid and gather into a ring again around the call to action ("Start with me", "Say hi").
+4. **Spot me.** Past Lockout the cards lift off the grid and gather into a slowly turning ring again (it stands a little beyond Lockout's block; the floor falls away) around the close: "Open to" and its three items, the action, GitHub and LinkedIn, and the sign-off "Strength is a slow build." (moved here from Lockout). "Start with me" leads once there is somewhere to follow along (`followUrl` in `src/content/profile.ts`); until then it is hidden and "Say hi" (mailto) is the primary action. Its own "Pause motion" control, since the ring turns again. Any card under the page's words (the story's titles, kept lines and captions, Spot me's words) fades to 20%; a front card under the hero's name to 35%. On phones every chapter's words sit at the foot of the screen, the cards framed above them.
 5. **Cards.** Until there are photos, each card is a designed poster for a moment. Real photos and short clips drop in by adding files to `public/moments/` (see below).
 
 **Look:** the Monsoon palette: a green-black base, deep green cards, off-white type and one accent, lime. Big heavy condensed type and tiny monospace figures (the clock, frame numbers, angles). Thin rules. No cheap gradients, no glows.
@@ -68,7 +68,7 @@ Stop after each phase: commit, tell Aswin exactly what to try, report the FPS me
 
 - [x] **Phase A:** the loader, the hero ring, the clock and the name, polished. Only this screen.
 - [x] **Phase B:** the ring unrolling onto the floor grid, and the chapters.
-- [ ] **Phase C:** Spot me, mobile tuning, the full Hallmark audit, performance.
+- [x] **Phase C:** Spot me, mobile tuning, the full Hallmark audit, performance.
 
 ## Commands
 
@@ -89,16 +89,17 @@ scripts/hallmark-lint.sh http://localhost:4321/
 
 GitHub Pages at https://aswinpradeep.com from `aswinpradeepgit/aswin-site`, via `.github/workflows/deploy.yml`: it builds and deploys on every push to `master`, and can be run by hand (Actions tab, "Deploy to GitHub Pages", Run workflow). `astro.config.mjs` sets `site` to `https://aswinpradeep.com`, with no base path; `public/CNAME` holds `aswinpradeep.com`. In the repo settings, Pages must use "GitHub Actions" as its source.
 
-Production shows no placeholder: facts still to come (the reels handle and its link) live in `src/content/profile.ts`, empty, and appear only once they hold a real value. A link without a real URL is left out, never `#`.
+Production shows no placeholder: facts still to come (the reels handle and its link, the follow-along link for "Start with me") live in `src/content/profile.ts`, with the real links (email, GitHub, LinkedIn), empty, and appear only once they hold a real value. A link without a real URL is left out, never `#`.
 
 ## Files
 
 - `src/pages/index.astro`: the page. It finds each moment's media in `public/moments/` at build time.
-- `src/components/`: one component per piece (Loader: the count and the sound choice, Corners: the bar, the clock, the sound toggle and the readout, Hero, Story, Moments, CardFlip: the open card, Tracker: the rep tracker). Corners finds the recordings in `public/sounds/` at build time. The scene's canvas sits in `index.astro`, fixed behind the page.
+- `src/components/`: one component per piece (Loader: the count and the sound choice, Corners: the bar, the clock, the sound toggle and the readout, Hero, Story, Moments, CardFlip: the open card, Tracker: the rep tracker, SpotMe: the close). Corners finds the recordings in `public/sounds/` at build time. The scene's canvas sits in `index.astro`, fixed behind the page.
 - `src/components/Story.astro`: the intro line and the four chapters. Each screen carries `data-shot`, the camera stop it reaches as it centres; `data-light` marks the text that lights letter by letter.
 - `src/content/moments.ts`: the cards.
 - `src/content/barpath.ts`: the bar path's points.
 - `src/content/sounds.ts`: the sounds' names, and what each one is for.
+- `src/content/profile.ts`: the real links, and the facts still to come (empty until real: nothing that needs them shows).
 - `src/lib/`: client modules: `loop.ts` (the one ticker), `motion.ts` (reduced motion and the pause control), `tokens.ts` (tokens at runtime), `clock.ts`, `loader.ts`, `ring/` (the Three.js scene: the ring, the floor, the unroll, their shaders and the poster painter), `story/path.ts` (the floor layout of each chapter's cards, the bar path's place and the bar, and the camera shots), `barpath.ts` (the bar path smoothed and measured, and how far each scroll stop draws it), `tracker.ts` (the rep tracker), `sound.ts` (the sound layer: the synths, the limiter, the recordings that replace them), `light.ts` (the letter light-up), `flip.ts` (the card flip: a card's exact pose from the scene to the centre, the dialog's focus), `main.ts` (boot, the scroll-driven path, the plate drop's trigger and the strobe's spread). In `ring/`: `spine.ts` (the bar path's ribbon), `strobe.ts` (the strobe card), and the kinetic name lives in the name's shader and `Ring.kineticName`.
 - `scripts/frames.mjs`: the strobe card's frames from a clip (`npm run frames`).
 - `src/styles/tokens.css`: every colour, font, size, space and easing. `global.css` imports it and carries the Hallmark stamp.

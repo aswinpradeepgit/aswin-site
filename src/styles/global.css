@@ -1,13 +1,13 @@
-/* Hallmark · shape: Orbit, a first screen then four chapters over a floor (phase B) · genre: atmospheric · theme: custom · job: join · idea: "a life as a ring of moments turning in space" · vibe: "heavy, kinetic, nocturnal, a slow orbit under hard type, monsoon green and one lime signal"
- * palette: Monsoon · paper: oklch(17.7% 0.014 169.6) green-black, cards oklch(23.4% 0.021 168.6) · accent: oklch(92.9% 0.221 124.4) lime · display: Archivo, wght 900, wdth 62, true italic · body: Archivo · outlier: JetBrains Mono, figures only (the clock, the loader count, frame numbers, angles) · hero: Orbit, the name inside a ring of poster cards tilted about 18° and 1.4 times its width; drawn in the scene over every card on a thin halo of paper, a front card fading to 35% while it passes under it · nav: a thin-ruled bar, wordmark left, live Kerala clock right, then the sound toggle, four bars that follow what is playing · footer: none until phase C · story: a line, “A muscle-up has four parts. So does this story.”, while the ring unrolls onto an endless ruled floor, each chapter a block of its cards; the bar path, a modelled muscle-up chest path, drawn over the floor as a thin lime ribbon as far as the reader has come, hooking over the bar (one brighter grid line) at the transition, the camera riding it from low at the hang to above at lockout, and a rep tracker in the lower left, the same curve in miniature with the four parts to jump to; titles and kept lines light letter by letter as the camera glides between them, the transition flown low, swung and rolled, a plate-drop shockwave through the floor as it arrives, and a strobe card beside its block whose poses spread as it is read · motion: a card opens to its story (flown out of the scene, turned over, a modal dialog of real text); the name's letters lean into a fast spin · sound: asked once at the loader (“Enter with sound” or “Enter quietly”), never on without that click; quiet, short, gym-derived, all synthesized (a whoosh with the ring's spin, a paper tick, the flip and its landing, the plate's thud, a chalk clap over the bar, clicks, a note per part), under a low master and a limiter · imagery: designed posters of real moments, painted from the page's own list, replaced by Aswin's photos and clips dropped into public/moments; the strobe card's poses from his own clip via npm run frames, until then its word strobed, never a drawn figure · signature: the ring of moments orbiting the name, spun by scroll and drag
+/* Hallmark · shape: Orbit, a first screen, four chapters over a floor, then Spot me, the ring gathered again (phase C) · genre: atmospheric · theme: custom · job: join · idea: "a life as a ring of moments turning in space" · vibe: "heavy, kinetic, nocturnal, a slow orbit under hard type, monsoon green and one lime signal"
+ * palette: Monsoon · paper: oklch(17.7% 0.014 169.6) green-black, cards oklch(23.4% 0.021 168.6) · accent: oklch(92.9% 0.221 124.4) lime · display: Archivo, wght 900, wdth 62, true italic · body: Archivo · outlier: JetBrains Mono, figures only (the clock, the loader count, frame numbers, angles) · hero: Orbit, the name inside a ring of poster cards tilted about 18° and 1.4 times its width; drawn in the scene over every card on a thin halo of paper, a front card fading to 35% while it passes under it · nav: a thin-ruled bar, wordmark left, live Kerala clock right, then the sound toggle, four bars that follow what is playing · footer: Spot me is the close: the cards lift off the floor and gather into a slowly turning ring around “Open to”, the action (“Say hi” until “Start with me” has somewhere to lead), GitHub and LinkedIn, and the sign-off “Strength is a slow build.”; any card under the page's words fades to 20% · story: a line, “A muscle-up has four parts. So does this story.”, while the ring unrolls onto an endless ruled floor, each chapter a block of its cards; the bar path, a modelled muscle-up chest path, drawn over the floor as a thin lime ribbon as far as the reader has come, hooking over the bar (one brighter grid line) at the transition, the camera riding it from low at the hang to above at lockout, and a rep tracker in the lower left, the same curve in miniature with the four parts to jump to; titles and kept lines light letter by letter as the camera glides between them, the transition flown low, swung and rolled, a plate-drop shockwave through the floor as it arrives, and a strobe card beside its block whose poses spread as it is read · motion: a card opens to its story (flown out of the scene, turned over, a modal dialog of real text); the name's letters lean into a fast spin · sound: asked once at the loader (“Enter with sound” or “Enter quietly”), never on without that click; quiet, short, gym-derived, all synthesized (a whoosh with the ring's spin, a paper tick, the flip and its landing, the plate's thud, a chalk clap over the bar, clicks, a note per part), under a low master and a limiter · imagery: designed posters of real moments, painted from the page's own list, replaced by Aswin's photos and clips dropped into public/moments; the strobe card's poses from his own clip via npm run frames, until then its word strobed, never a drawn figure · signature: the ring of moments orbiting the name, spun by scroll and drag
  * axes: dark/display-condensed/cool · posture: restrained, the accent is the action, the focus ring, the loader fill, the clock, the figures, the posters' labels, two of twelve posters, the strobe's last pose, the bar path and the tracker's dot · contrast: pass · fold: pass · hero-review: in-thread · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H5 E4 S4 R4 V5 · weakest: E, the name must stay whole while cards cross it (73); the name is drawn in the scene from the real text, matched by measurement, on a halo of paper, and the ring rides so front cards clip only the foot of the letters */
 /* Hallmark · waive 38ii · the one display head is set in Archivo's true italic, declared once in --display-style, font-synthesis none · the italic leans the name into the ring's turn */
 /* Hallmark · waive 6b · the name sits on the ring's axis by design, the sentence and the action hold the lower left, the readout the lower right · the ring turns around the name */
 /* Hallmark · waive 44a · the ring fills the hero from a fixed canvas behind the page, so the measured box (the name and the foot) leaves out the hero's real content · the name sits on the ring's centre and the sentence and action on its lower edge, as approved in phase A */
 /* Hallmark · waive 28b · a moment's clip lives in the moments list, below the fold and never the LCP, and exists only once Aswin drops one into public/moments · the ring plays the clip itself */
-/* Hallmark · dismissed 58 · the count reads two chapter screens at once in a static full-page capture; in the browser each screen holds one title, one block of words or one kept line, and the chapters' body copy runs 40 to 60 words */
-/* Hallmark · dismissed 77 · the page is the hero and four chapters of two or three screens each, built as one section; Spot me and the footer arrive in phase C */
+/* Hallmark · dismissed 58 · the count reads two rows of the moments list at once in a static full-page capture, the page as it is without the scene; in the browser each screen holds one title, one block of words or one kept line, and the chapters' body copy runs 40 to 60 words */
+/* Hallmark · dismissed 77 · the page is the hero and four chapters of two or three screens each, built as one section; then Spot me, the close, which is the footer */
 /* Hallmark · dismissed F17 · a kept line is held to a left column of 18 characters so its chapter's cards sit beside it on the floor; the quote is three or four short display lines by design */
 /* Hallmark · dismissed 28a · the list's pictures sit under the first screen, and only with scripting off or reduced motion; the ring paints the LCP */
 @import "tailwindcss";
@@ -279,6 +279,11 @@ body {
   align-items: baseline;
   gap: var(--space-md);
   margin: 0;
+  /* Its own paper, under a thin rule: the story's words pass beneath it. */
+  padding: var(--space-xs) var(--space-sm);
+  margin-right: calc(-1 * var(--space-sm));
+  background: var(--color-paper);
+  border: var(--rule-hair) solid var(--color-rule);
   font-size: var(--text-xs);
   line-height: 1.2;
   color: var(--color-ink-2);
@@ -300,6 +305,10 @@ body {
   display: grid;
   justify-items: start;
   gap: var(--space-2xs);
+  /* Its own paper, under a thin rule: the story's words pass beneath it. */
+  padding: var(--space-xs) var(--space-2xs) var(--space-2xs);
+  background: var(--color-paper);
+  border: var(--rule-hair) solid var(--color-rule);
   opacity: 0;
   visibility: hidden;
   transition: opacity var(--dur-short) var(--ease-out), visibility 0s linear var(--dur-short);
@@ -329,7 +338,7 @@ body {
 .tracker__part[aria-current] { color: var(--color-ink); }
 .no-js .tracker { display: none; }
 /* Over a plain page the text runs under it: it stands on the paper. */
-.still .tracker, html:not(.gl) .tracker { padding: var(--space-xs) var(--space-2xs) var(--space-2xs); background: var(--color-paper); border: 1px solid var(--color-rule); transition: none; }
+.still .tracker, html:not(.gl) .tracker { transition: none; }
 /* Over the floor, the chapters' lower text clears it. */
 .gl:not(.still) .chapter__screen { padding-bottom: calc(var(--space-2xl) + var(--space-2xl)); }
 
@@ -523,9 +532,86 @@ blockquote.chapter__line { margin: 0; }
 .flip__card--accent .flip__close { border-color: var(--color-accent-ink); color: var(--color-accent-ink); }
 .flip__card--accent .flip__close:hover { background: var(--color-accent-ink); color: var(--color-accent); }
 
+/* ---------- Spot me ---------- */
+
+/* The close: the cards gather into a ring again around these words. The
+   screen lets the pointer through to the ring; only its links take it. Half
+   a screen of floor before it, while the cards lift off and gather. */
+.spot {
+  position: relative;
+  z-index: var(--z-raised);
+  container-type: inline-size;
+  pointer-events: none;
+}
+.gl:not(.still) .spot { padding-top: 50svh; }
+.spot__screen {
+  min-height: 100svh;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-lg);
+  padding: calc(var(--bar-height) + var(--space-lg)) var(--edge) var(--space-xl);
+  text-align: center;
+}
+.no-js .spot, .still .spot, html:not(.gl) .spot { pointer-events: auto; border-top: var(--rule-hair) solid var(--color-rule); }
+.no-js .spot__screen, .still .spot__screen, html:not(.gl) .spot__screen { min-height: 0; padding-block: var(--section-gap-s); }
+.spot a, .spot button { pointer-events: auto; }
+/* The ring turns again here: its pause control, in the lower right, as in the hero. */
+.spot__pause { position: absolute; right: var(--edge); bottom: var(--space-xl); }
+.no-js .spot__pause, .still .spot__pause { display: none; }
+
+.spot__head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-xs); }
+.spot__title {
+  font-family: var(--font-display);
+  font-weight: var(--display-wght);
+  font-stretch: var(--display-wdth);
+  font-style: var(--display-style);
+  text-transform: uppercase;
+  font-size: var(--text-line);
+  line-height: 1;
+  letter-spacing: var(--tracking-display);
+  color: var(--color-ink);
+  -webkit-text-stroke: 0.09em var(--color-paper);
+  paint-order: stroke fill;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+.spot__open { display: grid; gap: var(--space-2xs); }
+.spot__label { font-size: var(--text-md); font-weight: 400; color: var(--color-ink-2); }
+.spot__list { display: grid; gap: var(--space-3xs); margin: 0; padding: 0; list-style: none; font-size: var(--text-lead); line-height: 1.35; color: var(--color-ink); }
+.spot__actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-xs) var(--space-lg); }
+.spot__quiet {
+  display: inline-flex; align-items: center;
+  min-height: 48px;
+  padding: 0 var(--space-xs);
+  color: var(--color-ink-2);
+  font-size: var(--text-md);
+  text-decoration: underline transparent;
+  text-underline-offset: 0.25em;
+  transition: color var(--dur-short) var(--ease-out), text-decoration-color var(--dur-short) var(--ease-out);
+}
+.spot__quiet:hover { color: var(--color-ink); text-decoration-color: currentColor; }
+.spot__quiet:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; transition: none; }
+.spot__links { display: flex; justify-content: center; gap: var(--space-lg); margin: 0; padding: 0; list-style: none; }
+.spot__links a {
+  display: inline-flex; align-items: center;
+  min-height: 44px;
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  text-decoration-color: var(--color-rule);
+  text-underline-offset: 0.3em;
+  transition: color var(--dur-short) var(--ease-out), text-decoration-color var(--dur-short) var(--ease-out);
+}
+.spot__links a:hover { color: var(--color-ink); text-decoration-color: currentColor; }
+.spot__links a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; transition: none; }
+.spot__sign { margin: 0; font-size: var(--text-lead); font-style: italic; color: var(--color-ink); }
+
 /* ---------- The moments, as a list ---------- */
 
 .moments { padding-block: var(--section-gap-s); border-top: var(--rule-hair) solid var(--color-rule); }
+/* As a page, the list opens a little lower: Lockout's words keep their screen. */
+.moments { padding-top: calc(var(--section-gap-l) + var(--section-gap-s)); }
 /* While the ring is live it carries the moments; the list stays for screen
    readers and search. With scripting off or reduced motion it is the page. */
 .gl:not(.still) .moments { position: fixed; inset: 0 auto auto 0; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -623,6 +709,10 @@ blockquote.chapter__line { margin: 0; }
   /* Phones: the chapters' words fill the foot of the screen; no tracker. */
   .tracker { display: none; }
   .gl:not(.still) .chapter__screen { padding-bottom: var(--space-xl); }
+  /* Phones frame the cards in the upper part of the screen: every chapter's
+     words gather at its foot, title included, clear below them. */
+  .gl:not(.still) .chapter__screen,
+  .gl:not(.still) .chapter__screen--head { align-content: end; }
   .clock__place { display: none; }
   .moments__list { grid-template-columns: minmax(0, 1fr); }
   .chapter__screen { padding-bottom: var(--space-xl); }

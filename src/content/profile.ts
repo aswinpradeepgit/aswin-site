@@ -6,4 +6,17 @@ export const profile = {
   reelsHandle: '',
   /** The new reels account's address, linking the handle once set. */
   reelsUrl: '',
+  /**
+   * Where "Start with me" leads: the account to follow along on (the reels,
+   * Instagram or YouTube). While it is empty the button is hidden and
+   * "Say hi" is the primary action.
+   */
+  followUrl: '',
+};
+
+/** Real links, from content.md. */
+export const links = {
+  email: 'aswinpradeep15@gmail.com',
+  github: 'https://github.com/aswinpradeepgit',
+  linkedin: 'https://www.linkedin.com/in/aswinpradeep621/',
 };

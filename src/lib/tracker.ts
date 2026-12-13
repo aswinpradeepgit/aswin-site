@@ -81,7 +81,7 @@ export class Tracker {
     if (s.length < 2) return;
     const vh = window.innerHeight;
     const first = s.find((st) => st.name === 'hang');
-    const end = s.find((st) => st.name === 'lockout-out');
+    const end = s.find((st) => st.name === 'lockout');
     // Through the chapters only: not on the first screen, nor past lockout.
     const on = !!first && !!end && y >= first.y - vh * 0.55 && y <= end.y + vh * 0.6;
     if (on !== this.last.on) {

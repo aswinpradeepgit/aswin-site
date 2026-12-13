@@ -81,7 +81,7 @@ type Card = {
   tiltX: number;
   tiltY: number;
   lift: number;
-  /** 0 to 1: a front card under the name, dimmed so the name reads. */
+  /** How much of its opacity a card has lost to the words over it: 0 to 0.8. */
   dim: number;
   video?: HTMLVideoElement;
 };
@@ -97,6 +97,8 @@ const _c = new Vector3();
 const _ring = new Vector3();
 /** A front card under the name keeps this much of its opacity. */
 const UNDER_NAME = 0.35;
+/** A card under the page's words (the story's, Spot me's) keeps this much. */
+const UNDER_TEXT = 0.2;
 const _ndc = new Vector2();
 
 export class Ring {
@@ -121,6 +123,10 @@ export class Ring {
   private nameBox: [number, number, number, number] | null = null;
   /** Each line of the name, in page coordinates: what a front card must not cover. */
   private nameLines: [number, number, number, number][] = [];
+  /** Text any card fades behind (the story's big type, Spot me's words), in page coordinates. */
+  private clearRects: [number, number, number, number][] = [];
+  /** Where the ring stands on the floor (x, z): the origin in the hero, past Lockout for Spot me. */
+  readonly anchor = new Vector3();
 
   /** The ring's angle, radians. */
   angle = 0;
@@ -347,7 +353,18 @@ export class Ring {
 
   /** The hero's shot: the ring framed whole, looking level at its centre. */
   heroShot(): Shot {
-    return { focus: [0, RING_Y, 0], yaw: 0, pitch: 0, dist: this.heroDist, roll: 0, fov: HERO_FOV, frame: 0 };
+    return this.ringShot(0, 0);
+  }
+
+  /** The ring framed whole, as in the hero, standing at (x, z) on the floor. */
+  ringShot(x: number, z: number): Shot {
+    return { focus: [x, RING_Y, z], yaw: 0, pitch: 0, dist: this.heroDist, roll: 0, fov: HERO_FOV, frame: 0 };
+  }
+
+  /** Text no card may sit under at full strength, in page coordinates. */
+  setClear(rects: [number, number, number, number][]) {
+    this.clearRects = rects;
+    this.needsFrame = true;
   }
 
   /** Paints every poster; returns when photos and clips have loaded enough to show. */
@@ -664,9 +681,9 @@ export class Ring {
     return p.distanceToSquared(cam) < _ring.distanceToSquared(cam);
   }
 
-  /** Whether a card, posed at (p, q, s), covers any line of the name on screen. */
-  private underName(p: Vector3, q: Quaternion, s: Vector3) {
-    if (!this.nameLines.length) return false;
+  /** Whether a card, posed at (p, q, s), covers any of these page rects on screen. */
+  private covers(p: Vector3, q: Quaternion, s: Vector3, rects: [number, number, number, number][]) {
+    if (!rects.length) return false;
     const W = this.size.w;
     const H = this.size.h;
     let l = Infinity;
@@ -679,7 +696,13 @@ export class Ring {
       [1, 1],
       [-1, 1],
     ]) {
-      _c.set((x * CARD_W * s.x) / 2, (y * CARD_H * s.y) / 2, 0).applyQuaternion(q).add(p).project(this.camera);
+      _c.set((x * CARD_W * s.x) / 2, (y * CARD_H * s.y) / 2, 0).applyQuaternion(q).add(p);
+      // The floor's curve, as the card shader bends it.
+      const dx = _c.x - this.camera.position.x;
+      const dz = _c.z - this.camera.position.z;
+      _c.y -= this.bendNow * (dx * dx + dz * dz);
+      _c.project(this.camera);
+      if (_c.z > 1) return false;
       const px = ((_c.x + 1) / 2) * W;
       const py = ((1 - _c.y) / 2) * H;
       l = Math.min(l, px);
@@ -688,7 +711,7 @@ export class Ring {
       b = Math.max(b, py);
     }
     const sy = this.scrollY;
-    return this.nameLines.some(([nl, nt, nr, nb]) => l < nr && r > nl && t < nb - sy && b > nt - sy);
+    return rects.some(([nl, nt, nr, nb]) => l < nr && r > nl && t < nb - sy && b > nt - sy);
   }
 
   /** The plate drop: a ring runs out through the floor from (x, z). */
@@ -735,7 +758,7 @@ export class Ring {
     const inv = 1 - e;
     this.group.rotation.set(TILT_X + inv * 1.05, this.angle + inv * 2.4, TILT_Z * e);
     this.group.scale.setScalar(0.62 + 0.38 * e);
-    this.group.position.set(0, RING_Y + this.lift - inv * 0.6, 0);
+    this.group.position.set(this.anchor.x, RING_Y + this.lift - inv * 0.6, this.anchor.z);
     this.group.updateMatrixWorld();
 
     // Blur follows how fast the ring's cards move, beyond the idle drift.
@@ -793,12 +816,15 @@ export class Ring {
       // Staggered arrival: each card fades in a beat after the one before.
       // A card nearer than the ring's centre, under the name, fades back
       // while it overlaps, so the name (drawn over every card) reads clean.
-      const under = U < 1 && this.name.visible && this.isFront(_p) && this.underName(_p, _q, _s);
-      const dk = Math.min(1, dt * 10);
-      const dimTo = under ? 1 : 0;
-      c.dim += (dimTo - c.dim) * dk;
+      // So does any card under the story's big type or Spot me's words.
+      const dimTo = this.covers(_p, _q, _s, this.clearRects)
+        ? 1 - UNDER_TEXT
+        : U < 1 && this.name.visible && this.isFront(_p) && this.covers(_p, _q, _s, this.nameLines)
+          ? 1 - UNDER_NAME
+          : 0;
+      c.dim += (dimTo - c.dim) * Math.min(1, dt * 10);
       if (Math.abs(dimTo - c.dim) > 1e-3) moving = true;
-      u.uAlpha.value = clamp(e * 1.7 - (i / n) * 0.7, 0, 1) * (1 - (1 - UNDER_NAME) * c.dim);
+      u.uAlpha.value = clamp(e * 1.7 - (i / n) * 0.7, 0, 1) * (1 - c.dim);
       u.uBlur.value = blur;
       u.uChroma.value = chroma;
       u.uDepth.value = [near, far, floorLight];

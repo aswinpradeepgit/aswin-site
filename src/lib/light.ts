@@ -27,7 +27,10 @@ export class LightText {
       if (r.bottom < -vh || r.top > vh * 1.5) continue;
       // From its top entering the screen to its top at 68%, plus a quarter of
       // its own height: lit by the time the camera settles on its chapter.
-      const span = vh * 0.32 + r.height * 0.25;
+      // On a phone the words sit at the foot of the screen: lit, too, by the
+      // time their last line is in place.
+      const settle = window.innerWidth < 640 ? vh * 0.06 + r.height : Infinity;
+      const span = Math.min(vh * 0.32 + r.height * 0.25, settle);
       const p = Math.min(1, Math.max(0, (start - r.top) / span));
       const n = b.chars.length;
       const lit = p * (n + RAMP);

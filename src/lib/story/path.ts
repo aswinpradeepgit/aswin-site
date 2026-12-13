@@ -165,7 +165,6 @@ const SPECS: Record<string, ShotSpec> = {
   'transition-swing': { zone: 'bar', yaw: 0.2, pitch: 1.42, dist: 6.2, roll: 0.22, fov: 40, frame: 1 },
   'transition-out': { zone: 'strobe', yaw: 1.55, pitch: 1.3, dist: 7.2, roll: -0.14, fov: 34, frame: 1, portraitDist: 1.85 },
   lockout: { zone: '04', yaw: 0.04, pitch: 1.3, dist: 9.4, roll: 0, fov: 32, frame: 1 },
-  'lockout-out': { zone: '04', yaw: 0.1, pitch: 1.42, dist: 8.4, roll: 0.03, fov: 32, frame: 1 },
 };
 
 export function shotFor(name: string, zones: Record<string, Zone>, portrait: boolean): Shot | null {

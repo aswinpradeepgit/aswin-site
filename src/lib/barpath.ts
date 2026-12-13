@@ -22,8 +22,7 @@ export const DRAW_AT: Record<string, number> = {
   transition: 3,
   'transition-swing': 3.5,
   'transition-out': 4,
-  lockout: 4.6,
-  'lockout-out': 5,
+  lockout: 5,
 };
 
 /** The phase a point in the story belongs to. */
