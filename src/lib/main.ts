@@ -99,6 +99,7 @@ export function boot() {
       lenis = new Lenis({ autoRaf: false, lerp: 0.1 });
     }
     ring?.setPlaying(motion.live);
+    if (ring) ring.kinetic = !motion.reduced;
     if (toggle) {
       toggle.textContent = motion.paused ? 'Play motion' : 'Pause motion';
       toggle.setAttribute('aria-pressed', String(motion.paused));

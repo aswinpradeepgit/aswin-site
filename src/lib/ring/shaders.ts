@@ -191,12 +191,43 @@ export const nameVertex = /* glsl */ `
   }
 `;
 
+export const NAME_CELLS = 16;
+
 export const nameFragment = /* glsl */ `
   precision highp float;
   uniform sampler2D uMask;  // premultiplied: ink letters on a paper halo
   uniform float uReveal;    // the name's own entrance, left to right
+  // The kinetic name: each letter is a cell of the mask (x0, y0, x1, y1, with
+  // its edges along the italic's slant), leaned about its baseline and
+  // stretched about its middle. At rest it is one plain sample.
+  uniform vec4 uCells[16];
+  uniform float uBase[16];
+  uniform float uLean[16];
+  uniform float uStretch[16];
+  uniform float uCount;
+  uniform float uActive;
+  uniform float uAspect;    // the mask's height over its width
+  uniform float uSlant;     // the italic's slant, x per y
   varying vec2 vUv;
   void main() {
-    gl_FragColor = texture2D(uMask, vUv) * step(vUv.x, uReveal);
+    vec4 col;
+    if (uActive < 0.5) {
+      col = texture2D(uMask, vUv);
+    } else {
+      col = vec4(0.0);
+      for (int i = 0; i < 16; i++) {
+        if (float(i) >= uCount) break;
+        vec4 c = uCells[i];
+        if (vUv.y < c.y || vUv.y > c.w) continue;
+        float h = (vUv.y - uBase[i]) * uAspect;
+        float w = vUv.x - uSlant * h - uLean[i] * h;
+        float mid = 0.5 * (c.x + c.z);
+        w = mid + (w - mid) / (1.0 + uStretch[i]);
+        if (w < c.x || w > c.z) continue;
+        vec4 s = texture2D(uMask, vec2(w + uSlant * h, vUv.y));
+        col = s + col * (1.0 - s.a);
+      }
+    }
+    gl_FragColor = col * step(vUv.x, uReveal);
   }
 `;

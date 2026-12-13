@@ -35,7 +35,7 @@ import {
   VideoTexture,
   WebGLRenderer,
 } from 'three';
-import { cardFragment, cardVertex, floorFragment, floorVertex, nameFragment, nameVertex } from './shaders';
+import { NAME_CELLS, cardFragment, cardVertex, floorFragment, floorVertex, nameFragment, nameVertex } from './shaders';
 import { paintPoster, readPalette, type CardData } from './poster';
 import { tokenCss, tokenNumber, tokenRgb01 } from '../tokens';
 import { CELL, type Shot, type Slot } from '../story/path';
@@ -44,6 +44,11 @@ const TAU = Math.PI * 2;
 const CARD_W = 1;
 const CARD_H = 4 / 3;
 const MARGIN = 0.16; // quad overhang each side, for blur to smear into
+// The kinetic name: the most a letter leans (x per y, on top of the italic)
+// and stretches, at full spin. Small: the name is read before it is seen.
+const NAME_LEAN = 0.2;
+const NAME_STRETCH = 0.06;
+const NAME_SLANT = 0.2; // Archivo's italic, near enough: cells split along it
 const TILT_X = 0.32; // the ring leans toward the viewer, about 18°: an ellipse around the name
 const TILT_Z = -0.07;
 /** The ring's centre stands this high over the floor. */
@@ -108,6 +113,12 @@ export class Ring {
 
   /** The ring's angle, radians. */
   angle = 0;
+  /** The kinetic name: off under reduced motion. */
+  kinetic = true;
+  private letters = 0;
+  private kLean = new Float32Array(NAME_CELLS);
+  private kVel = new Float32Array(NAME_CELLS);
+  private kDrive = new Float32Array(NAME_CELLS);
   /** Extra spin from scroll and drag, radians per second; it decays. */
   spin = 0;
   /** How fast it turns on its own, 0 to 1 (eased; 0 when paused or hovered). */
@@ -259,7 +270,19 @@ export class Ring {
     const nameMat = new ShaderMaterial({
       vertexShader: nameVertex,
       fragmentShader: nameFragment,
-      uniforms: { uMask: { value: this.maskTex }, uRect: { value: [0, 0, 0, 0] }, uReveal: { value: 1 } },
+      uniforms: {
+        uMask: { value: this.maskTex },
+        uRect: { value: [0, 0, 0, 0] },
+        uReveal: { value: 1 },
+        uCells: { value: new Float32Array(NAME_CELLS * 4) },
+        uBase: { value: new Float32Array(NAME_CELLS) },
+        uLean: { value: new Float32Array(NAME_CELLS) },
+        uStretch: { value: new Float32Array(NAME_CELLS) },
+        uCount: { value: 0 },
+        uActive: { value: 0 },
+        uAspect: { value: 1 },
+        uSlant: { value: NAME_SLANT },
+      },
       transparent: true,
       depthWrite: false,
       depthTest: false,
@@ -395,6 +418,56 @@ export class Ring {
     ctx.strokeStyle = tokenCss('--color-paper', FB);
     ctx.lineJoin = 'round';
     ctx.lineWidth = halo * 2;
+    // Each letter's cell, for the kinetic name: one band per row of text
+    // (the lines may sit side by side or stack), split at each letter's
+    // advance, along the italic's slant. The cells tile the whole mask.
+    const nu = this.name.material.uniforms;
+    const cells = nu.uCells.value as Float32Array;
+    const bases = nu.uBase.value as Float32Array;
+    const rows: number[][] = [];
+    rects.forEach((r, i) => {
+      const row = rows.find((g) => Math.abs(rects[g[0]].top - r.top) < size * 0.3);
+      if (row) row.push(i);
+      else rows.push([i]);
+    });
+    rows.sort((a, b) => rects[a[0]].top - rects[b[0]].top);
+    const rowTop = rows.map((g) => Math.min(...g.map((i) => rects[i].top)) - box.top + pad);
+    const rowBot = rows.map((g) => Math.max(...g.map((i) => rects[i].bottom)) - box.top + pad);
+    let count = 0;
+    rows.forEach((g, ri) => {
+      const y0 = ri === 0 ? 0 : (rowBot[ri - 1] + rowTop[ri]) / 2;
+      const y1 = ri === rows.length - 1 ? bh : (rowBot[ri] + rowTop[ri + 1]) / 2;
+      const letters: { a: number; b: number; base: number }[] = [];
+      for (const i of g.sort((p, q) => rects[p].left - rects[q].left)) {
+        const text = lines[i].textContent ?? '';
+        const r = rects[i];
+        const m = ctx.measureText(text);
+        const asc = m.fontBoundingBoxAscent ?? size * 0.9;
+        const desc = m.fontBoundingBoxDescent ?? size * 0.22;
+        const base = r.top - box.top + pad + (r.height - (asc + desc)) / 2 + asc;
+        const x = r.left - box.left + pad;
+        const chars = [...text];
+        for (let k = 0; k < chars.length; k++) {
+          letters.push({
+            a: x + ctx.measureText(chars.slice(0, k).join('')).width,
+            b: x + ctx.measureText(chars.slice(0, k + 1).join('')).width,
+            base,
+          });
+        }
+      }
+      letters.forEach((l, k) => {
+        if (count >= NAME_CELLS) return;
+        const a = k === 0 ? 0 : (letters[k - 1].b + l.a) / 2;
+        const b = k === letters.length - 1 ? bw : (l.b + letters[k + 1].a) / 2;
+        // The texture's v runs up from the bottom.
+        cells.set([a / bw, 1 - y1 / bh, b / bw, 1 - y0 / bh], count * 4);
+        bases[count] = 1 - l.base / bh;
+        count++;
+      });
+    });
+    this.letters = count;
+    nu.uCount.value = count;
+    nu.uAspect.value = bh / bw;
     for (let i = 0; i < lines.length; i++) {
       const text = lines[i].textContent ?? '';
       const r = rects[i];
@@ -665,6 +738,10 @@ export class Ring {
     const fz = Math.round(this.camera.position.z / CELL.d) * CELL.d;
     this.floor.position.set(fx, 0, fz);
 
+    // The kinetic name: each letter leans into the ring's spin a moment after
+    // the one before it, and settles back on a damped spring.
+    this.kineticName(dt, U);
+
     // The name rides with the page, and sorts at the ring's centre.
     this.name.position.set(0, RING_Y, 0);
     const cu = this.name.material.uniforms;
@@ -691,6 +768,32 @@ export class Ring {
       this.renderer.render(this.scene, this.camera);
       this.needsFrame = false;
     }
+  }
+
+  private kineticName(dt: number, U: number) {
+    const nu = this.name.material.uniforms;
+    const n = this.letters;
+    const lean = nu.uLean.value as Float32Array;
+    const stretch = nu.uStretch.value as Float32Array;
+    // Only a real spin moves it: the slow tail of one is left alone.
+    const sp = Math.max(0, Math.abs(this.spin) - 0.6) * Math.sign(this.spin);
+    const sig = this.kinetic && this.name.visible ? clamp(sp / 4.4, -1, 1) * (1 - U) : 0;
+    const h = Math.min(dt, 1 / 30);
+    let active = false;
+    for (let i = 0; i < n; i++) {
+      // The letters on the side the spin comes from move first.
+      const j = sig >= 0 ? i : n - 1 - i;
+      this.kDrive[i] += (sig - this.kDrive[i]) * (1 - Math.exp(-h / (0.04 + 0.03 * j)));
+      const acc = 180 * (this.kDrive[i] - this.kLean[i]) - 12 * this.kVel[i];
+      this.kVel[i] += acc * h;
+      this.kLean[i] += this.kVel[i] * h;
+      if (Math.abs(this.kLean[i]) + Math.abs(this.kVel[i]) + Math.abs(this.kDrive[i]) > 1e-3) active = true;
+      else this.kLean[i] = this.kVel[i] = this.kDrive[i] = 0;
+      lean[i] = this.kLean[i] * NAME_LEAN;
+      stretch[i] = Math.min(Math.abs(this.kLean[i]), 1.2) * NAME_STRETCH;
+    }
+    nu.uActive.value = active ? 1 : 0;
+    if (active) this.needsFrame = true;
   }
 
   /** The index of a card by its moment's id, or -1 when it is not in the scene. */
