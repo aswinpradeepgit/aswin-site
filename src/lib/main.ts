@@ -10,6 +10,7 @@ import { Ring } from './ring/ring';
 import type { CardData } from './ring/poster';
 import { LightText } from './light';
 import { CardFlip } from './flip';
+import { drawnAt } from './barpath';
 import { cloneShot, dampShot, layout, mixShot, shotFor, type Shot } from './story/path';
 
 /** The moments, read from the page's own list: the words exist once. */
@@ -127,9 +128,10 @@ export function boot() {
   const r = ring;
 
   // The floor: each card's slot in its chapter's block.
-  const { slots, zones, strobe } = layout(cards.map((c) => c.chapter.slice(0, 2)));
+  const { slots, zones, strobe, spine } = layout(cards.map((c) => c.chapter.slice(0, 2)));
   r.setSlots(slots);
   r.setStrobe(strobe.x, strobe.z);
+  r.setSpine(spine);
 
   // The path: every [data-shot] screen is a stop, reached as that screen
   // centres in the view. The hero is the first stop, at the top.
@@ -291,6 +293,12 @@ export function boot() {
         const f = zones['03']?.focus ?? [0, 0, 0];
         r.drop(f[0], f[2]);
       } else if (ys < tIn.y - vh * 0.6 || ys > tOut.y + vh * 0.6) dropArmed = true;
+    }
+    // The bar path is drawn as far as the reader has come.
+    const k = drawnAt(ys, stops);
+    if (Math.abs(k - r.draw) > 1e-4) {
+      r.draw = k;
+      r.invalidate();
     }
     // The strobe card's poses spread across the chapter, start to last line.
     if (tIn && tOut) {

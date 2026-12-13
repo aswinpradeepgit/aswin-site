@@ -283,3 +283,61 @@ export const strobeFragment = /* glsl */ `
     gl_FragColor = vec4(col * uAlpha, uAlpha);
   }
 `;
+
+// The bar path's ribbon: a strip a few pixels wide at any depth, each side
+// pushed out across the line's direction on screen. It follows the floor's
+// bend, and shows only as far as the story has drawn it (uDraw, in k).
+export const spineVertex = /* glsl */ `
+  ${bend}
+  attribute vec3 aPrev;
+  attribute vec3 aNext;
+  attribute float aSide;
+  attribute float aK;
+  uniform vec2 uResolution;
+  uniform float uWidth;     // pixels
+  varying float vK;
+  varying float vSide;
+  varying float vDepth;
+  vec4 clipOf(vec3 p) {
+    return projectionMatrix * viewMatrix * bendWorld(modelMatrix * vec4(p, 1.0));
+  }
+  void main() {
+    vec4 c = clipOf(position);
+    vec4 a = clipOf(aPrev);
+    vec4 b = clipOf(aNext);
+    vec2 aspect = vec2(uResolution.x / uResolution.y, 1.0);
+    vec2 sa = a.xy / max(a.w, 1e-3) * aspect;
+    vec2 sb = b.xy / max(b.w, 1e-3) * aspect;
+    vec2 dir = sb - sa;
+    dir = length(dir) > 1e-6 ? normalize(dir) : vec2(1.0, 0.0);
+    vec2 n = vec2(-dir.y, dir.x) / aspect;
+    c.xy += n * aSide * uWidth / uResolution.y * c.w;
+    vK = aK;
+    vSide = aSide;
+    vDepth = c.w;
+    gl_Position = c;
+  }
+`;
+
+export const spineFragment = /* glsl */ `
+  precision highp float;
+  uniform vec3 uColor;
+  uniform float uDraw;      // drawn up to here, in k
+  uniform float uOpacity;   // the drawn path; its tip is full
+  uniform float uAlpha;     // the whole ribbon: it arrives with the floor
+  uniform vec2 uFade;       // depth where it starts and ends fading
+  uniform float uWidth;
+  varying float vK;
+  varying float vSide;
+  varying float vDepth;
+  void main() {
+    if (vK > uDraw) discard;
+    // A crisp edge: one pixel of feather on each side.
+    float edge = clamp((1.0 - abs(vSide)) * uWidth * 0.5 + 0.5, 0.0, 1.0);
+    // The newest stretch, where the drawing has reached, is the brightest.
+    float tip = smoothstep(uDraw - 0.35, uDraw, vK);
+    float far = 1.0 - smoothstep(uFade.x, uFade.y, vDepth);
+    float a = edge * far * mix(uOpacity, 1.0, tip) * uAlpha;
+    gl_FragColor = vec4(uColor * a, a);
+  }
+`;

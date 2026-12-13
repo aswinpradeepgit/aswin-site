@@ -27,7 +27,7 @@ const PATTERN: [number, number][] = [
 ];
 
 export type Slot = { x: number; z: number };
-export type Zone = { focus: [number, number, number]; portrait?: [number, number, number] };
+export type Zone = { focus: [number, number, number]; portrait?: [number, number, number]; left?: number };
 
 /** The strobe card's chapter, and its size on the floor (along x, along z). */
 const STROBE_ZONE = '03';
@@ -40,7 +40,7 @@ const STROBE_GAP = 0.25;
  * on the +x side, the side the chapter's last shot looks down from. The
  * strobe card is a zone of its own ('strobe'), for that shot to frame.
  */
-export function layout(chapters: string[]): { slots: Slot[]; zones: Record<string, Zone>; strobe: Slot } {
+export function layout(chapters: string[]): { slots: Slot[]; zones: Record<string, Zone>; strobe: Slot; spine: Spine } {
   const count: Record<string, number> = {};
   const used: Record<string, [number, number][]> = {};
   const slots = chapters.map((ch) => {
@@ -56,7 +56,7 @@ export function layout(chapters: string[]): { slots: Slot[]; zones: Record<strin
     const cells = used[ch] ?? [[0, 0]];
     const cols = Math.max(...cells.map((p) => p[0])) + 1;
     const rows = Math.max(...cells.map((p) => p[1])) + 1;
-    zones[ch] = { focus: [(ox + cols / 2) * CELL.w, 0, (oz + rows / 2) * CELL.d] };
+    zones[ch] = { focus: [(ox + cols / 2) * CELL.w, 0, (oz + rows / 2) * CELL.d], left: ox * CELL.w };
   }
   const [sx] = ZONE_ORIGIN[STROBE_ZONE];
   const sCells = used[STROBE_ZONE] ?? [[0, 0]];
@@ -66,7 +66,54 @@ export function layout(chapters: string[]): { slots: Slot[]; zones: Record<strin
   // the chapter's text beside it; a narrow screen frames it a little low,
   // so it sits above the text.
   zones.strobe = { focus: [strobe.x, 0, strobe.z + 0.5], portrait: [strobe.x + 0.7, 0, strobe.z] };
-  return { slots, zones, strobe };
+  return { slots, zones, strobe, spine: spineFor(zones) };
+}
+
+/**
+ * The bar path's place in the world. It runs away from the viewer along -z,
+ * the story's axis: z at each of its keys (the start of each phase, the hook,
+ * the top), so each phase spans its chapter. Its side-on shape stands across
+ * it: forward in x, height in y, so from behind it reads as a coach's plot.
+ * The hook lands on a grid line: the bar.
+ */
+export type Spine = {
+  keysZ: number[];
+  /** The path's lane: (z, x) anchors it passes, just left of each chapter's block. */
+  lane: [number, number][];
+  barZ: number;
+  scale: [number, number];
+  base: number;
+};
+
+/** The lane's x at z: eased between its anchors. */
+export function laneAt(lane: [number, number][], z: number) {
+  if (z >= lane[0][0]) return lane[0][1];
+  for (let i = 1; i < lane.length; i++) {
+    const [z1, x1] = lane[i];
+    const [z0, x0] = lane[i - 1];
+    if (z >= z1) {
+      const t = (z - z0) / (z1 - z0);
+      return x0 + (x1 - x0) * (t * t * (3 - 2 * t));
+    }
+  }
+  return lane[lane.length - 1][1];
+}
+
+function spineFor(zones: Record<string, Zone>): Spine {
+  const z = (ch: string) => zones[ch]?.focus[2] ?? 0;
+  const mid = (a: string, b: string) => (z(a) + z(b)) / 2;
+  // The bar: the grid line nearest the transition's block, on its near edge.
+  const barZ = Math.ceil(z('03') / CELL.d) * CELL.d;
+  // Between the text and the cards: a little left of each block.
+  const lane = ['01', '02', '03', '04'].map((ch) => [z(ch), (zones[ch]?.left ?? 0) - 1.1] as [number, number]);
+  return {
+    keysZ: [z('01') + 3, mid('01', '02'), mid('02', '03'), barZ, mid('03', '04'), z('04') - 4],
+    lane,
+    barZ,
+    // Metres to world units: forward, up; and the height of the lowest point.
+    scale: [4.5, 1.7],
+    base: 0.25,
+  };
 }
 
 export type Shot = {
