@@ -5,7 +5,9 @@
 // by letter as they scroll in (data-light). All of it is plain, readable HTML;
 // with reduced motion or scripting off it is a normal page.
 //
-// Words from content.md; the four kept lines are word for word.
+// Words from content.md; the four kept lines are word for word. A fact still
+// to come (src/content/profile.ts) shows only once it has a real value.
+import { profile } from '../content/profile';
 ---
 
 <section class="story" id="story" aria-label="The story">
@@ -59,7 +61,7 @@
       <div class="chapter__head"><p class="chapter__n num">04</p><h2 class="chapter__title" id="ch-4" data-light>Lockout</h2></div>
       <div class="chapter__text chapter__text--pair">
         <p data-light>For a long time I was on and off: gym, study, habits. In the last six months I got back on track. Bodybuilding and calisthenics. The muscle-up: still training it.</p>
-        <p data-light>Daily reels start soon, on a new account (<span class="slot">handle to come</span>). Using AI for online sales and audience building hasn’t started yet, so no results yet.</p>
+        <p data-light>Daily reels start soon, on a new account{profile.reelsHandle && (profile.reelsUrl ? <> (<a href={profile.reelsUrl}>{profile.reelsHandle}</a>)</> : <> ({profile.reelsHandle})</>)}. Using AI for online sales and audience building hasn’t started yet, so no results yet.</p>
       </div>
     </div>
     <div class="chapter__screen chapter__screen--line" data-shot="lockout-out">

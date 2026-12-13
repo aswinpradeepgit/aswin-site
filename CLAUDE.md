@@ -7,7 +7,7 @@ Aswin Pradeep's personal site. The facts live in [content.md](content.md): never
 Aswin's life as a ring of moments in 3D space. Each moment is a card; the cards orbit, unroll onto a floor and gather again.
 
 1. **Intro.** A minimal 0 to 100% loader in tiny mono figures, then the page opens. Top corners: the wordmark ASWIN PRADEEP, and a live clock, "Kerala, IN" with HH:MM:SS IST.
-2. **Hero.** A WebGL ring of about 12 cards spins into view and keeps slowly turning. Scrolling speeds it up, with motion blur and slight chromatic edges; dragging spins it with inertia; hovering a card tilts it toward the cursor. The ring orbits the name like Saturn's rings: tilted about 18°, about 1.4 times as wide as the name, which is set in heavy, condensed, italic Archivo and drawn in the scene between the ring's halves. Back cards pass behind it, front cards cross its foot; it stays readable. Under it: "I waited years for the right time. This is me starting anyway."
+2. **Hero.** A WebGL ring of about 12 cards spins into view and keeps slowly turning. Scrolling speeds it up, with motion blur and slight chromatic edges; dragging spins it with inertia; hovering a card tilts it toward the cursor. The ring orbits the name like Saturn's rings: tilted about 18°, about 1.4 times as wide as the name, which is set in heavy, condensed, italic Archivo and drawn in the scene between the ring's halves. It is drawn over every card, so no card ever covers it, on a thin dark halo; a front card fades to about 35% while it passes under it. It stays readable through the spin, the drag and the kinetic lean. On phones it stands in two lines, by the same rules. Under it: "I waited years for the right time. This is me starting anyway."
 3. **Story.** Past the hero the ring unrolls and the cards settle onto an infinite perspective floor grid; the camera glides over it. Each chapter (Dead hang, The pull, The transition, Lockout) is a zone on the grid, and its text lights up letter by letter as you scroll. The transition gets the most dramatic camera move.
 4. **Spot me.** The cards lift off the grid and gather into a ring again around the call to action ("Start with me", "Say hi").
 5. **Cards.** Until there are photos, each card is a designed poster for a moment. Real photos and short clips drop in by adding files to `public/moments/` (see below).
@@ -87,7 +87,9 @@ scripts/hallmark-lint.sh http://localhost:4321/
 
 ## Deploy
 
-GitHub Pages from `aswinpradeepgit/aswin-site`, via `.github/workflows/deploy.yml`. It runs **only** when triggered by hand (Actions tab, "Deploy to GitHub Pages", Run workflow). `public/CNAME` holds `aswinpradeep.com`. In the repo settings, Pages must use "GitHub Actions" as its source.
+GitHub Pages at https://aswinpradeep.com from `aswinpradeepgit/aswin-site`, via `.github/workflows/deploy.yml`: it builds and deploys on every push to `master`, and can be run by hand (Actions tab, "Deploy to GitHub Pages", Run workflow). `astro.config.mjs` sets `site` to `https://aswinpradeep.com`, with no base path; `public/CNAME` holds `aswinpradeep.com`. In the repo settings, Pages must use "GitHub Actions" as its source.
+
+Production shows no placeholder: facts still to come (the reels handle and its link) live in `src/content/profile.ts`, empty, and appear only once they hold a real value. A link without a real URL is left out, never `#`.
 
 ## Files
 

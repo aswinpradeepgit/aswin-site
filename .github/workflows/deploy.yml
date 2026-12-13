@@ -1,9 +1,11 @@
-# Builds the Astro site and publishes it to GitHub Pages.
-# Runs only when triggered by hand: Actions tab > "Deploy to GitHub Pages" > Run workflow.
+# Builds the Astro site and publishes it to GitHub Pages at aswinpradeep.com.
+# Runs on every push to master, and by hand: Actions tab > "Deploy to GitHub Pages" > Run workflow.
 # Repo settings > Pages > Source must be "GitHub Actions".
 name: Deploy to GitHub Pages
 
 on:
+  push:
+    branches: [master]
   workflow_dispatch:
 
 permissions:

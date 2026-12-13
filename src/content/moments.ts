@@ -42,6 +42,6 @@ export const moments: Moment[] = [
   { id: 'back-on-track', big: '6 months', label: 'Back on track', detail: 'The last six months, back on track.', chapter: chapters.lockout, accent: true, phone: true, story: 'In the last six months I got back on track.' },
   { id: 'lifting', big: 'Lifting', label: 'Bodybuilding, calisthenics', detail: 'Bodybuilding and calisthenics.', chapter: chapters.lockout, phone: true, story: 'Bodybuilding and calisthenics. Strength is a slow build.' },
   { id: 'muscle-up', big: 'Muscle-up', label: 'In progress', detail: 'Still training it.', chapter: chapters.lockout, phone: true, story: 'The muscle-up: I’m still training it.' },
-  { id: 'reels', big: 'Reels', label: 'Starting soon', detail: 'Daily reels, on a new account.', chapter: chapters.lockout, story: 'Daily reels start soon, on a new account. The handle is still to come.' },
+  { id: 'reels', big: 'Reels', label: 'Starting soon', detail: 'Daily reels, on a new account.', chapter: chapters.lockout, story: 'Daily reels start soon, on a new account.' },
   { id: 'next-ai', big: 'Next', label: 'AI engineering', detail: 'From backend to AI engineering.', chapter: chapters.lockout, accent: true, phone: true, story: 'Next: AI engineering. I waited years for the right time. This is me starting anyway, in this AI era, and documenting it.' },
 ];
