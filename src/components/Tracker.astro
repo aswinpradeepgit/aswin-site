@@ -1,0 +1,45 @@
+---
+// The rep tracker, lower left: the bar path in miniature, side on, as a coach
+// plots a lift (forward to the right, up), the bar as a short line, and a dot
+// where the reader is. Under it the four parts; each one jumps there. Drawn
+// here from src/content/barpath.ts, so a new path redraws it. Shown only
+// through the chapters (src/lib/tracker.ts); hidden without scripting.
+import { samplePath } from '../lib/barpath';
+
+const s = samplePath(10);
+const f = (v: number) => +v.toFixed(4);
+const d = s.map((p, i) => `${i ? 'L' : 'M'}${f(p.x)} ${f(-p.y)}`).join(' ');
+const xs = s.map((p) => p.x);
+const ys = s.map((p) => -p.y);
+const pad = 0.08;
+const x0 = Math.min(-0.3, ...xs) - pad;
+const x1 = Math.max(0.36, ...xs) + pad;
+const y0 = Math.min(...ys) - pad;
+const y1 = Math.max(...ys) + pad;
+const parts = [
+  { phase: 'hang', label: 'Hang', href: '#dead-hang' },
+  { phase: 'pull', label: 'Pull', href: '#the-pull' },
+  { phase: 'transition', label: 'Transition', href: '#the-transition' },
+  { phase: 'lockout', label: 'Lockout', href: '#lockout' },
+];
+---
+
+<nav class="tracker" data-tracker aria-label="The four parts">
+  <svg class="tracker__plot" viewBox={`${f(x0)} ${f(y0)} ${f(x1 - x0)} ${f(y1 - y0)}`} aria-hidden="true">
+    <line class="tracker__bar" x1="-0.3" y1="0" x2="0.36" y2="0" vector-effect="non-scaling-stroke"></line>
+    <path class="tracker__path" d={d} vector-effect="non-scaling-stroke"></path>
+    <path class="tracker__drawn" d={d} vector-effect="non-scaling-stroke" data-tracker-drawn></path>
+    <circle class="tracker__dot" cx="0" cy="0" r="0.04" data-tracker-dot></circle>
+  </svg>
+  <ol class="tracker__parts">
+    {
+      parts.map((p) => (
+        <li>
+          <a class="tracker__part" href={p.href} data-phase={p.phase}>
+            {p.label}
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+</nav>

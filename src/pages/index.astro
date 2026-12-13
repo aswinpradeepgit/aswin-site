@@ -8,6 +8,7 @@ import Hero from '../components/Hero.astro';
 import Story from '../components/Story.astro';
 import Moments, { type MomentWithMedia } from '../components/Moments.astro';
 import CardFlip from '../components/CardFlip.astro';
+import Tracker from '../components/Tracker.astro';
 import { moments } from '../content/moments';
 
 // Drop a photo or a clip into public/moments/ named after a moment's id and
@@ -38,6 +39,7 @@ const strobe = fs.existsSync(path.join(process.cwd(), 'public', 'strobe', 'frame
     <Story />
     <Moments items={items} />
   </main>
+  <Tracker />
   <CardFlip />
 </Base>
 

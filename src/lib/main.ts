@@ -11,6 +11,7 @@ import type { CardData } from './ring/poster';
 import { LightText } from './light';
 import { CardFlip } from './flip';
 import { drawnAt } from './barpath';
+import { Tracker } from './tracker';
 import { cloneShot, dampShot, laneAt, layout, mixShot, shotFor, type Shot } from './story/path';
 
 /** The moments, read from the page's own list: the words exist once. */
@@ -118,6 +119,29 @@ export function boot() {
   for (const item of items) {
     const btn = item.querySelector<HTMLButtonElement>('[data-open]');
     btn?.addEventListener('click', () => flip.open(item, btn));
+  }
+
+  // The rep tracker. With the scene live it reads the camera's damped scroll
+  // each frame; otherwise the page's own scroll, as it happens.
+  const trackerEl = document.querySelector<HTMLElement>('[data-tracker]');
+  const tracker = trackerEl
+    ? new Tracker(trackerEl, (y) => (lenis ? lenis.scrollTo(y, { duration: 1.2 }) : window.scrollTo(0, y)))
+    : null;
+  const sceneLive = () => !!ring && !motion.reduced;
+  if (tracker) {
+    const sync = () => {
+      tracker.full = motion.reduced;
+      tracker.measure();
+      if (!sceneLive()) tracker.update(window.scrollY);
+    };
+    sync();
+    onMotionChange(sync);
+    window.addEventListener('scroll', () => !sceneLive() && tracker.update(window.scrollY), { passive: true });
+    let t = 0;
+    new ResizeObserver(() => {
+      window.clearTimeout(t);
+      t = window.setTimeout(sync, 120);
+    }).observe(document.body);
   }
 
   if (!ring || !canvas) {
@@ -295,6 +319,7 @@ export function boot() {
       } else if (ys < tIn.y - vh * 0.6 || ys > tOut.y + vh * 0.6) dropArmed = true;
     }
     // The bar path is drawn as far as the reader has come.
+    tracker?.update(ys);
     const k = drawnAt(ys, stops);
     if (Math.abs(k - r.draw) > 1e-4) {
       r.draw = k;

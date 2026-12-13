@@ -246,6 +246,50 @@ body {
 .readout__angle { color: var(--color-ink-2); }
 .no-js .readout, .still .readout { display: none; }
 
+/* The rep tracker, the lower left: the bar path in miniature, the bar, a dot
+   where the reader is, and the four parts to jump to. Through the chapters
+   only; it does not move on its own. */
+.tracker {
+  position: fixed;
+  left: var(--edge);
+  bottom: var(--space-md);
+  z-index: var(--z-sticky);
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2xs);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--dur-short) var(--ease-out), visibility 0s linear var(--dur-short);
+}
+.tracker.is-on { opacity: 1; visibility: visible; transition: opacity var(--dur-short) var(--ease-out), visibility 0s; }
+.tracker__plot { display: block; height: 72px; width: auto; margin-left: var(--space-xs); overflow: visible; }
+.tracker__bar { stroke: var(--color-muted); stroke-width: 2; stroke-linecap: round; }
+.tracker__path { fill: none; stroke: var(--color-rule); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.tracker__drawn { fill: none; stroke: var(--color-accent); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.tracker__dot { fill: var(--color-accent); }
+.tracker__parts { display: flex; margin: 0; padding: 0; list-style: none; }
+.tracker__part {
+  display: inline-flex; align-items: center;
+  min-height: 24px;
+  padding: 0 var(--space-xs);
+  color: var(--color-ink-2);
+  font-size: var(--text-xs);
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: underline transparent;
+  text-underline-offset: 0.25em;
+  transition: color var(--dur-short) var(--ease-out), text-decoration-color var(--dur-short) var(--ease-out);
+}
+.tracker__part:hover { color: var(--color-ink); text-decoration-color: currentColor; }
+.tracker__part:active { transform: translateY(1px); }
+.tracker__part:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; transition: none; }
+.tracker__part[aria-current] { color: var(--color-ink); }
+.no-js .tracker { display: none; }
+/* Over a plain page the text runs under it: it stands on the paper. */
+.still .tracker, html:not(.gl) .tracker { padding: var(--space-xs) var(--space-2xs) var(--space-2xs); background: var(--color-paper); border: 1px solid var(--color-rule); transition: none; }
+/* Over the floor, the chapters' lower text clears it. */
+.gl:not(.still) .chapter__screen { padding-bottom: calc(var(--space-2xl) + var(--space-2xl)); }
+
 .motion-toggle {
   display: inline-flex; align-items: center;
   min-height: 44px;
@@ -540,6 +584,9 @@ blockquote.chapter__line { margin: 0; }
   /* The pause control rides beside the action, on its row. */
   .hero__aside { position: absolute; right: var(--edge); bottom: calc(var(--space-lg) + var(--space-3xs)); }
   .readout { display: none; }
+  /* Phones: the chapters' words fill the foot of the screen; no tracker. */
+  .tracker { display: none; }
+  .gl:not(.still) .chapter__screen { padding-bottom: var(--space-xl); }
   .clock__place { display: none; }
   .moments__list { grid-template-columns: minmax(0, 1fr); }
   .chapter__screen { padding-bottom: var(--space-xl); }

@@ -222,7 +222,7 @@ export class CardFlip {
 
   /** While a card is open, the rest of the page is out of reach. */
   private setInert(on: boolean) {
-    for (const sel of ['main', '.bar', '.readout', '[data-ring]']) {
+    for (const sel of ['main', '.bar', '.readout', '.tracker', '[data-ring]']) {
       const el = document.querySelector<HTMLElement>(sel);
       if (el) el.inert = on;
     }
