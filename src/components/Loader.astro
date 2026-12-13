@@ -1,13 +1,19 @@
 ---
 // The intro: a count from 0 to 100 in tiny figures and a hairline that fills
-// with it, tied to what is really loading (faces, posters, media). It exists
-// only with scripting on, and a CSS failsafe lifts it if the script never ends.
+// with it, tied to what is really loading (faces, posters, media). At 100 it
+// asks once how to come in: with sound or quietly (src/lib/sound.ts). It
+// exists only with scripting on, and a CSS failsafe lifts it if the script
+// never ends.
 ---
 
-<div class="loader" data-loader aria-hidden="true">
-  <div class="loader__row">
+<div class="loader" data-loader>
+  <div class="loader__row" aria-hidden="true">
     <span class="loader__count num" data-loader-count>000</span>
     <span class="loader__unit">%</span>
   </div>
-  <div class="loader__rule"><span class="loader__fill" data-loader-fill></span></div>
+  <div class="loader__gate" role="group" aria-label="How to come in" data-loader-gate hidden>
+    <button class="btn" type="button" data-enter="sound">Enter with sound</button>
+    <button class="loader__quiet" type="button" data-enter="quiet">Enter quietly</button>
+  </div>
+  <div class="loader__rule" aria-hidden="true"><span class="loader__fill" data-loader-fill></span></div>
 </div>

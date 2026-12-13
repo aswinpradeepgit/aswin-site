@@ -3,6 +3,21 @@
 // Kerala clock on the right. With scripting off the clock shows its zone only.
 // The readout in the lower corner: the card facing you on the ring, then the
 // chapter and where the camera stands on the floor.
+// The sound toggle beside the clock: four bars that follow what is playing.
+// Recordings dropped into public/sounds/ (named after a sound in
+// src/lib/sound.ts) are found here, at build time, and replace its synth.
+import fs from 'node:fs';
+import path from 'node:path';
+import { SOUNDS } from '../content/sounds';
+
+const dir = path.join(process.cwd(), 'public', 'sounds');
+const AUDIO = ['.wav', '.mp3', '.ogg', '.m4a', '.webm', '.flac'];
+const found = fs.existsSync(dir) ? fs.readdirSync(dir) : [];
+const sounds: Record<string, string> = {};
+for (const name of SOUNDS) {
+  const file = found.find((f) => path.parse(f).name === name && AUDIO.includes(path.extname(f).toLowerCase()));
+  if (file) sounds[name] = `/sounds/${file}`;
+}
 ---
 
 <header class="bar">
@@ -12,6 +27,9 @@
     <time class="clock__time num" data-clock aria-label="Time in Kerala"></time>
     <span class="clock__zone">IST</span>
   </p>
+  <button class="sound" type="button" data-sound-toggle data-sounds={JSON.stringify(sounds)} aria-pressed="false" aria-label="Sound">
+    <span class="sound__bars" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+  </button>
 </header>
 <p class="readout" data-readout aria-hidden="true">
   <span class="readout__frame num" data-readout-frame>01/12</span>

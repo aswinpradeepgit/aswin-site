@@ -1,5 +1,5 @@
 /* Hallmark · shape: Orbit, a first screen then four chapters over a floor (phase B) · genre: atmospheric · theme: custom · job: join · idea: "a life as a ring of moments turning in space" · vibe: "heavy, kinetic, nocturnal, a slow orbit under hard type, monsoon green and one lime signal"
- * palette: Monsoon · paper: oklch(17.7% 0.014 169.6) green-black, cards oklch(23.4% 0.021 168.6) · accent: oklch(92.9% 0.221 124.4) lime · display: Archivo, wght 900, wdth 62, true italic · body: Archivo · outlier: JetBrains Mono, figures only (the clock, the loader count, frame numbers, angles) · hero: Orbit, the name inside a ring of poster cards tilted about 18° and 1.4 times its width; drawn in the scene between the ring's halves, back cards pass behind it on a halo of paper and front cards clip its foot · nav: a thin-ruled bar, wordmark left, live Kerala clock right · footer: none until phase C · story: a line, “A muscle-up has four parts. So does this story.”, while the ring unrolls onto an endless ruled floor, each chapter a block of its cards; the bar path, a modelled muscle-up chest path, drawn over the floor as a thin lime ribbon as far as the reader has come, hooking over the bar (one brighter grid line) at the transition, the camera riding it from low at the hang to above at lockout, and a rep tracker in the lower left, the same curve in miniature with the four parts to jump to; titles and kept lines light letter by letter as the camera glides between them, the transition flown low, swung and rolled, a plate-drop shockwave through the floor as it arrives, and a strobe card beside its block whose poses spread as it is read · motion: a card opens to its story (flown out of the scene, turned over, a modal dialog of real text); the name's letters lean into a fast spin · imagery: designed posters of real moments, painted from the page's own list, replaced by Aswin's photos and clips dropped into public/moments; the strobe card's poses from his own clip via npm run frames, until then its word strobed, never a drawn figure · signature: the ring of moments orbiting the name, spun by scroll and drag
+ * palette: Monsoon · paper: oklch(17.7% 0.014 169.6) green-black, cards oklch(23.4% 0.021 168.6) · accent: oklch(92.9% 0.221 124.4) lime · display: Archivo, wght 900, wdth 62, true italic · body: Archivo · outlier: JetBrains Mono, figures only (the clock, the loader count, frame numbers, angles) · hero: Orbit, the name inside a ring of poster cards tilted about 18° and 1.4 times its width; drawn in the scene between the ring's halves, back cards pass behind it on a halo of paper and front cards clip its foot · nav: a thin-ruled bar, wordmark left, live Kerala clock right, then the sound toggle, four bars that follow what is playing · footer: none until phase C · story: a line, “A muscle-up has four parts. So does this story.”, while the ring unrolls onto an endless ruled floor, each chapter a block of its cards; the bar path, a modelled muscle-up chest path, drawn over the floor as a thin lime ribbon as far as the reader has come, hooking over the bar (one brighter grid line) at the transition, the camera riding it from low at the hang to above at lockout, and a rep tracker in the lower left, the same curve in miniature with the four parts to jump to; titles and kept lines light letter by letter as the camera glides between them, the transition flown low, swung and rolled, a plate-drop shockwave through the floor as it arrives, and a strobe card beside its block whose poses spread as it is read · motion: a card opens to its story (flown out of the scene, turned over, a modal dialog of real text); the name's letters lean into a fast spin · sound: asked once at the loader (“Enter with sound” or “Enter quietly”), never on without that click; quiet, short, gym-derived, all synthesized (a whoosh with the ring's spin, a paper tick, the flip and its landing, the plate's thud, a chalk clap over the bar, clicks, a note per part), under a low master and a limiter · imagery: designed posters of real moments, painted from the page's own list, replaced by Aswin's photos and clips dropped into public/moments; the strobe card's poses from his own clip via npm run frames, until then its word strobed, never a drawn figure · signature: the ring of moments orbiting the name, spun by scroll and drag
  * axes: dark/display-condensed/cool · posture: restrained, the accent is the action, the focus ring, the loader fill, the clock, the figures, the posters' labels, two of twelve posters, the strobe's last pose, the bar path and the tracker's dot · contrast: pass · fold: pass · hero-review: in-thread · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H5 E4 S4 R4 V5 · weakest: E, the name must stay whole while cards cross it (73); the name is drawn in the scene from the real text, matched by measurement, on a halo of paper, and the ring rides so front cards clip only the foot of the letters */
 /* Hallmark · waive 38ii · the one display head is set in Archivo's true italic, declared once in --display-style, font-synthesis none · the italic leans the name into the ring's turn */
@@ -77,6 +77,29 @@ body {
 .loader__rule { grid-row: 3; height: var(--rule-hair); background: var(--color-rule); overflow: clip; }
 .loader__fill { display: block; height: 100%; background: var(--color-accent); transform: scaleX(0); transform-origin: 0 50%; }
 .loader.is-done { pointer-events: none; }
+/* At 100 the count gives way to the one question: with sound, or quietly. */
+.loader__gate { grid-row: 2; grid-column: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-lg); padding-bottom: var(--space-lg); }
+.loader__gate[hidden] { display: none; }
+.loader.is-asking .loader__row { visibility: hidden; }
+.loader__row { grid-column: 1; }
+.loader__quiet {
+  display: inline-flex; align-items: center;
+  min-height: 48px;
+  padding: 0 var(--space-xs);
+  border: 0; background: transparent;
+  color: var(--color-ink-2);
+  font-size: var(--text-md);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: underline transparent;
+  text-underline-offset: 0.25em;
+  transition: color var(--dur-short) var(--ease-out), text-decoration-color var(--dur-short) var(--ease-out);
+}
+.loader__quiet:hover { color: var(--color-ink); text-decoration-color: currentColor; }
+.loader__quiet:active { transform: translateY(1px); }
+.loader__quiet:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; transition: none; }
+.loader__quiet:disabled, .loader__gate .btn:disabled { cursor: default; }
 @keyframes loader-failsafe { to { opacity: 0; visibility: hidden; } }
 
 /* ---------- The bar ---------- */
@@ -86,7 +109,7 @@ body {
   z-index: var(--z-sticky-nav);
   height: var(--bar-height);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--space-md);
   padding-inline: var(--edge);
@@ -123,6 +146,26 @@ body {
 .clock__zone { font-family: var(--font-mono); }
 .clock__time { color: var(--color-accent-text); min-width: 8ch; }
 .clock__time:empty { display: none; }
+
+/* The sound toggle: four bars. Off, they lie low; on, they stand and follow
+   what is playing, and rest when nothing is. */
+.sound {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 44px; min-height: 44px;
+  margin-inline-end: calc(-1 * var(--space-sm));
+  padding: 0;
+  border: 0; background: transparent;
+  color: var(--color-ink-2);
+  cursor: pointer;
+  transition: color var(--dur-short) var(--ease-out);
+}
+.sound:hover, .sound[aria-pressed="true"] { color: var(--color-ink); }
+.sound:active { transform: translateY(1px); }
+.sound:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; transition: none; }
+.sound__bars { display: flex; align-items: flex-end; gap: var(--space-3xs); height: 12px; }
+.sound__bars > span { display: block; width: 2px; height: 100%; background: currentColor; transform-origin: 50% 100%; transform: scaleY(0.17); }
+.sound[aria-pressed="true"] .sound__bars > span { transform: scaleY(0.4); }
+.no-js .sound { display: none; }
 
 /* ---------- The hero ---------- */
 

@@ -52,6 +52,36 @@ export class Loader {
     }
   }
 
+  /**
+   * At 100: asks how to come in. `answer` runs inside the visitor's click
+   * (true: with sound), so audio may start; the promise settles after it.
+   * The rest of the page waits, inert, until then.
+   */
+  choose(answer: (withSound: boolean) => void): Promise<void> {
+    const gate = this.el.querySelector<HTMLElement>('[data-loader-gate]');
+    if (!gate) return Promise.resolve();
+    // Waiting on a person now, not on the script: no failsafe.
+    this.el.style.animation = 'none';
+    this.el.classList.add('is-asking');
+    gate.hidden = false;
+    const behind = ['main', '.bar', '.readout', '.tracker', '[data-ring]', '.skip']
+      .map((s) => document.querySelector<HTMLElement>(s))
+      .filter((el): el is HTMLElement => !!el);
+    behind.forEach((el) => (el.inert = true));
+    gsap.fromTo(gate, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.5, ease: 'expo.out' });
+    gate.querySelector<HTMLButtonElement>('[data-enter="sound"]')?.focus({ preventScroll: true });
+    return new Promise((resolve) => {
+      gate.addEventListener('click', (e) => {
+        const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-enter]');
+        if (!btn) return;
+        behind.forEach((el) => (el.inert = false));
+        gate.querySelectorAll('button').forEach((b) => (b.disabled = true));
+        answer(btn.dataset.enter === 'sound');
+        resolve();
+      });
+    });
+  }
+
   /** Lifts the panel off the page. */
   open(): gsap.core.Timeline {
     const tl = gsap.timeline({
@@ -60,7 +90,7 @@ export class Loader {
       },
     });
     this.el.classList.add('is-done');
-    tl.to(this.el.querySelectorAll('.loader__row, .loader__rule'), { opacity: 0, duration: 0.25, ease: 'power2.in' }, 0.1);
+    tl.to(this.el.querySelectorAll('.loader__row, .loader__rule, .loader__gate'), { opacity: 0, duration: 0.25, ease: 'power2.in' }, 0.1);
     tl.to(this.el, { yPercent: -100, duration: 1.05, ease: 'expo.inOut' }, 0.15);
     return tl;
   }

@@ -154,6 +154,8 @@ export class Ring {
   private bendNow = 0;
   dragging = false;
   onFront: (i: number, card: CardData) => void = () => {};
+  /** The cursor has come onto a card. */
+  onHover: () => void = () => {};
 
   private idle: number;
   private damping: number;
@@ -970,6 +972,7 @@ export class Ring {
       break;
     }
     if (!!hit !== !!this.hovered) this.canvas.classList.toggle('is-over-card', !!hit);
+    if (hit && hit !== this.hovered) this.onHover();
     this.hovered = hit;
   }
 

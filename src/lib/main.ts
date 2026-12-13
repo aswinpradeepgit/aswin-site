@@ -10,7 +10,8 @@ import { Ring } from './ring/ring';
 import type { CardData } from './ring/poster';
 import { LightText } from './light';
 import { CardFlip } from './flip';
-import { drawnAt } from './barpath';
+import { drawnAt, overBarAt, samplePath } from './barpath';
+import { SoundLayer, storedChoice, type SoundFiles } from './sound';
 import { Tracker } from './tracker';
 import { cloneShot, dampShot, laneAt, layout, mixShot, shotFor, type Shot } from './story/path';
 
@@ -64,6 +65,38 @@ export function boot() {
   const loader = loaderEl && !still ? new Loader(loaderEl) : null;
   if (loaderEl && still) loaderEl.remove();
 
+  // Sound: off until the visitor chooses it, at the loader or in the top bar.
+  const soundBtn = document.querySelector<HTMLButtonElement>('[data-sound-toggle]');
+  let files: SoundFiles = {};
+  try {
+    files = JSON.parse(soundBtn?.dataset.sounds || '{}');
+  } catch {
+    files = {};
+  }
+  const sound = new SoundLayer(files);
+  const bars = soundBtn ? [...soundBtn.querySelectorAll<HTMLElement>('.sound__bars > span')] : [];
+  sound.onChange = (on) => {
+    soundBtn?.setAttribute('aria-pressed', String(on));
+    if (soundBtn) soundBtn.title = on ? 'Sound is on' : 'Sound is off';
+    if (!on) bars.forEach((b) => b.style.removeProperty('transform'));
+  };
+  sound.onLevels = (l) => {
+    if (!sound.on) return bars.forEach((b) => b.style.removeProperty('transform'));
+    bars.forEach((b, i) => (b.style.transform = `scaleY(${(0.4 + 0.6 * l[i]).toFixed(3)})`));
+  };
+  sound.onChange(false);
+  // A choice made on an earlier visit holds; "on" waits for a first click or key.
+  const stored = storedChoice();
+  if (stored === 'on') sound.resume();
+  soundBtn?.addEventListener('click', () => sound.set(!sound.on));
+  // Buttons and the tracker's parts answer with a quiet click.
+  document.addEventListener('click', (e) => {
+    const t = (e.target as Element | null)?.closest('button, a.btn, .tracker__part');
+    if (t && !t.matches('[data-sound-toggle], [data-enter]')) sound.play('click');
+  });
+  /** At 100, the loader asks how to come in, unless a visit already said. */
+  const enter = () => (loader && stored === null ? loader.choose((on) => sound.set(on)) : Promise.resolve());
+
   const fonts = Promise.all([
     document.fonts.load(`italic 900 100px Archivo`),
     document.fonts.load(`400 16px Archivo`),
@@ -84,7 +117,7 @@ export function boot() {
   const painted = ring ? fonts.then(() => ring!.paint()) : Promise.resolve();
   loader?.track(painted);
   root.classList.toggle('gl', !!ring);
-  if (import.meta.env.DEV) Object.assign(window, { __site: { ring, motion } });
+  if (import.meta.env.DEV) Object.assign(window, { __site: { ring, motion, sound } });
 
   // Letters that light as they scroll in. Reduced motion reads them lit.
   const light = still ? null : new LightText(document.querySelectorAll<HTMLElement>('[data-light]'));
@@ -114,7 +147,10 @@ export function boot() {
 
   // The card flip: every moment opens to its story, from the scene when it
   // is live, from the list's posters when it is not.
-  const flip = new CardFlip(ring, { lock: (on) => (on ? lenis?.stop() : lenis?.start()) });
+  const flip = new CardFlip(ring, {
+    lock: (on) => (on ? lenis?.stop() : lenis?.start()),
+    play: (name, o) => sound.play(name, o),
+  });
   const items = [...document.querySelectorAll<HTMLElement>('[data-moment]')];
   for (const item of items) {
     const btn = item.querySelector<HTMLButtonElement>('[data-open]');
@@ -128,6 +164,9 @@ export function boot() {
     ? new Tracker(trackerEl, (y) => (lenis ? lenis.scrollTo(y, { duration: 1.2 }) : window.scrollTo(0, y)))
     : null;
   const sceneLive = () => !!ring && !motion.reduced;
+  // Each part of the lift, a soft note, a step higher than the last.
+  const STEP = [0, 2, 4, 7];
+  if (tracker) tracker.onPart = (_, i) => sound.play('phase', { rate: 2 ** (STEP[i] / 12) });
   if (tracker) {
     const sync = () => {
       tracker.full = motion.reduced;
@@ -146,7 +185,7 @@ export function boot() {
 
   if (!ring || !canvas) {
     onFrame(() => light?.update(window.innerHeight), 3);
-    loader?.ready.then(() => loader.open());
+    loader?.ready.then(enter).then(() => loader.open());
     return;
   }
   const r = ring;
@@ -188,6 +227,8 @@ export function boot() {
     if (frameEl) frameEl.textContent = `${String(i + 1).padStart(2, '0')}/${total}`;
     if (labelEl) labelEl.textContent = `${c.big}, ${c.label}`;
   };
+  // A card under the cursor: a paper tick (pointers only, not touch).
+  r.onHover = () => !isTouch && sound.play('tick');
   r.onFront = (i, c) => {
     front = [i, c];
     if (!inStory) showFront();
@@ -276,8 +317,13 @@ export function boot() {
   let lastY = -1;
   // The plate drop fires once each time the camera arrives at the transition.
   let dropArmed = true;
+  // The chalk clap: where the chest passes over the bar, from the path's data.
+  const overBar = overBarAt(samplePath(10));
+  let lastK = -1;
   onFrame((_, dt) => {
-    if (motion.reduced) return;
+    if (motion.reduced) return sound.setSpin(0);
+    // The whoosh: the ring's extra spin, while it is a ring.
+    sound.setSpin(r.spin * (1 - r.unroll));
     const y = window.scrollY;
     const vh = window.innerHeight;
     ys += (y - ys) * (1 - Math.exp(-6 * dt));
@@ -316,11 +362,14 @@ export function boot() {
         dropArmed = false;
         // The plate lands on the bar, as the path hooks over it.
         r.drop(laneAt(spine.lane, spine.barZ), spine.barZ);
+        sound.play('plate');
       } else if (ys < tIn.y - vh * 0.6 || ys > tOut.y + vh * 0.6) dropArmed = true;
     }
     // The bar path is drawn as far as the reader has come.
     tracker?.update(ys);
     const k = drawnAt(ys, stops);
+    if (lastK >= 0 && lastK < overBar !== k < overBar) sound.play('chalk');
+    lastK = k;
     if (Math.abs(k - r.draw) > 1e-4) {
       r.draw = k;
       r.invalidate();
@@ -418,7 +467,7 @@ export function boot() {
     gsap.set(nameText, { clipPath: 'inset(-20% 100% -20% -5%)' });
     gsap.set('.bar', { yPercent: -100 });
     gsap.set('.hero__foot > *, .readout', { opacity: 0, y: 16 });
-    Promise.all([painted, loader?.ready]).then(() => {
+    Promise.all([painted, loader?.ready.then(enter)]).then(() => {
       show();
       const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
       if (loader) tl.add(loader.open(), 0);

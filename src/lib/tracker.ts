@@ -5,6 +5,7 @@ import { DRAW_AT, drawnAt, sampleAt, samplePath, type Phase } from './barpath';
 
 type Stop = { name: string; y: number };
 
+const PARTS: Phase[] = ['hang', 'pull', 'transition', 'lockout'];
 const FIRST: Record<Phase, string> = { hang: 'hang', pull: 'pull', transition: 'transition', lockout: 'lockout' };
 const HEADING: Record<Phase, string> = { hang: '#ch-1', pull: '#ch-2', transition: '#ch-3', lockout: '#ch-4' };
 
@@ -26,6 +27,8 @@ export class Tracker {
   private last = { k: -1, part: '', on: false };
   /** Reduced motion: the whole path is drawn, still. */
   full = false;
+  /** The reader has reached another part (not called for the first one shown). */
+  onPart: (part: Phase, index: number) => void = () => {};
 
   constructor(el: HTMLElement, jump: (y: number) => void) {
     this.el = el;
@@ -98,6 +101,7 @@ export class Tracker {
     let part: Phase = 'hang';
     for (const st of s) if (st.name !== 'hero' && st.y <= y + vh * 0.25) part = partOf(st.name);
     if (part !== this.last.part) {
+      if (this.last.part) this.onPart(part, PARTS.indexOf(part));
       this.last.part = part;
       this.links.forEach((a) => (a.dataset.phase === part ? a.setAttribute('aria-current', 'step') : a.removeAttribute('aria-current')));
     }

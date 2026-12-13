@@ -13,7 +13,11 @@ import type { Ring } from './ring/ring';
 import { motion } from './motion';
 
 type Pose = { p: Vector3; q: Quaternion; s: Vector3 };
-type Hooks = { lock: (on: boolean) => void };
+type Hooks = {
+  lock: (on: boolean) => void;
+  /** The flip's sounds: the paper turning over, and the card landing. */
+  play?: (name: 'flip' | 'land', o?: { reverse?: boolean }) => void;
+};
 
 const _view = new Matrix4();
 const _m = new Matrix4();
@@ -120,6 +124,8 @@ export class CardFlip {
     this.tl?.kill();
     this.tl = gsap.timeline({ onUpdate: draw, onComplete: () => this.rest() });
     this.tl.to(this.scrim, { opacity: 1, duration: quiet ? 0.2 : 0.5, ease: 'power1.out' }, 0);
+    // The paper turning over, as the turn begins.
+    if (!quiet) this.tl.call(() => this.hooks.play?.('flip'), undefined, flying ? 0.32 : 0.05);
     if (flying) this.tl.to(st, { t: 1, duration: 0.9, ease: 'power3.inOut' }, 0);
     if (!quiet) this.tl.to(st, { turn: 1, duration: 0.7, ease: 'power2.inOut' }, flying ? 0.32 : 0.05);
     if (!flying) this.tl.to(this.card, { opacity: 1, duration: quiet ? 0.2 : 0.35 }, 0);
@@ -140,6 +146,10 @@ export class CardFlip {
     };
     this.tl?.kill();
     this.tl = gsap.timeline({ onUpdate: draw, onComplete: () => this.done() });
+    // The opening's sounds, backwards: the landing lifts, then the paper
+    // turns back, ending as the turn does.
+    this.hooks.play?.('land', { reverse: true });
+    if (!quiet) this.tl.call(() => this.hooks.play?.('flip', { reverse: true }), undefined, 0.34);
     if (!quiet) this.tl.to(st, { turn: 0, duration: 0.55, ease: 'power2.inOut' }, 0);
     if (flying) this.tl.to(st, { t: 0, duration: 0.85, ease: 'power3.inOut' }, 0.12);
     else this.tl.to(this.card, { opacity: 0, duration: quiet ? 0.2 : 0.3 }, quiet ? 0 : 0.3);
@@ -159,6 +169,7 @@ export class CardFlip {
   private rest() {
     this.card.style.transform = `translate3d(${this.dest.x}px, ${this.dest.y}px, 0)`;
     this.inner.style.transform = 'rotateY(180deg)';
+    this.hooks.play?.('land');
     this.closeBtn.focus({ preventScroll: true });
   }
 

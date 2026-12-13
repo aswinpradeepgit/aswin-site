@@ -78,6 +78,19 @@ export function samplePath(per = 12, p: BarPath = barPath): Sample[] {
   return out;
 }
 
+/**
+ * Where the chest crosses over the bar: the first point at or above bar
+ * height that is forward of it, in k. The chalk clap sounds there.
+ */
+export function overBarAt(samples: Sample[]): number {
+  for (let i = 1; i < samples.length; i++) {
+    const a = samples[i - 1];
+    const b = samples[i];
+    if (b.y >= 0 && a.x < 0 && b.x >= 0) return a.k + ((0 - a.x) / Math.max(1e-6, b.x - a.x)) * (b.k - a.k);
+  }
+  return 3;
+}
+
 /** The sample at a point in the story, interpolated. */
 export function sampleAt(samples: Sample[], k: number): Sample {
   if (k <= samples[0].k) return samples[0];
