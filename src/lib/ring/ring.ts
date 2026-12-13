@@ -37,7 +37,7 @@ import {
 } from 'three';
 import { Strobe } from './strobe';
 import { Spine } from './spine';
-import type { Spine as SpinePlace } from '../story/path';
+import { laneAt, type Spine as SpinePlace } from '../story/path';
 import { NAME_CELLS, cardFragment, cardVertex, floorFragment, floorVertex, nameFragment, nameVertex } from './shaders';
 import { paintPoster, readPalette, type CardData } from './poster';
 import { tokenCss, tokenNumber, tokenRgb01 } from '../tokens';
@@ -252,6 +252,8 @@ export class Ring {
         uniforms: {
           uLine: { value: tokenRgb01('--color-rule-floor', { l: 0.34, c: 0.024, h: 168 }) },
           uLineLit: { value: tokenRgb01('--color-ink-2', { l: 0.82, c: 0.018, h: 150 }) },
+          uLineBar: { value: tokenRgb01('--color-muted', { l: 0.697, c: 0.026, h: 166.7 }) },
+          uBar: { value: [0, 0, 0] },
           uWave: { value: [0, 0, 0, 0] },
           uWaveWidth: { value: 1.5 },
           uCell: { value: [CELL.w, CELL.d] },
@@ -388,6 +390,9 @@ export class Ring {
   /** The bar path's place on the floor. */
   setSpine(p: SpinePlace) {
     this.spine.place(p);
+    // The bar: about a real bar's width either side of where the path crosses it.
+    const x = laneAt(p.lane, p.barZ);
+    this.floor.material.uniforms.uBar.value = [p.barZ, x - 2.2, x + 2.2];
     this.needsFrame = true;
   }
 

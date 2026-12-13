@@ -66,6 +66,8 @@ export const floorFragment = /* glsl */ `
   ${wave}
   uniform vec3 uLine;
   uniform vec3 uLineLit;    // the lines on the crest of the ring
+  uniform vec3 uBar;        // the bar: its line's z, and the x it spans from and to
+  uniform vec3 uLineBar;
   uniform vec2 uCell;
   uniform vec2 uFade;
   uniform float uOpacity;
@@ -84,7 +86,15 @@ export const floorFragment = /* glsl */ `
     // The crest lights the lines it passes, per pixel, so the ring stays
     // sharp where the floor's mesh is coarse.
     float crest = uWave.w > 0.0 ? clamp(waveAt(vWorld.xz) / 0.3, 0.0, 1.0) : 0.0;
-    gl_FragColor = vec4(mix(uLine, uLineLit, crest) * a, a);
+    vec3 col = mix(uLine, uLineLit, crest);
+    // The bar: one line of the grid, a little brighter and heavier, a bar's
+    // width either side of the path. The path hooks over it.
+    float bz = abs(vWorld.z - uBar.x) / max(fwidth(vWorld.z), 1e-5);
+    float span = smoothstep(uBar.y - 0.6, uBar.y, vWorld.x) * (1.0 - smoothstep(uBar.z, uBar.z + 0.6, vWorld.x));
+    float bar = (1.0 - smoothstep(1.0, 2.0, bz)) * span * fade * uOpacity;
+    col = mix(col, uLineBar, bar);
+    a = max(a, bar);
+    gl_FragColor = vec4(col * a, a);
   }
 `;
 

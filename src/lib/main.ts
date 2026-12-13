@@ -11,7 +11,7 @@ import type { CardData } from './ring/poster';
 import { LightText } from './light';
 import { CardFlip } from './flip';
 import { drawnAt } from './barpath';
-import { cloneShot, dampShot, layout, mixShot, shotFor, type Shot } from './story/path';
+import { cloneShot, dampShot, laneAt, layout, mixShot, shotFor, type Shot } from './story/path';
 
 /** The moments, read from the page's own list: the words exist once. */
 function readCards(phone: boolean): CardData[] {
@@ -290,8 +290,8 @@ export function boot() {
       const inside = ys >= tIn.y - vh * 0.12 && ys <= tOut.y;
       if (inside && dropArmed && motion.live) {
         dropArmed = false;
-        const f = zones['03']?.focus ?? [0, 0, 0];
-        r.drop(f[0], f[2]);
+        // The plate lands on the bar, as the path hooks over it.
+        r.drop(laneAt(spine.lane, spine.barZ), spine.barZ);
       } else if (ys < tIn.y - vh * 0.6 || ys > tOut.y + vh * 0.6) dropArmed = true;
     }
     // The bar path is drawn as far as the reader has come.
