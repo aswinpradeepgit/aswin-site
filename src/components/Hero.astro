@@ -1,0 +1,32 @@
+---
+// The first screen. The name rests on the floor of the screen; letters near
+// the pointer swell like a muscle (src/lib/flex.ts) and heat the field behind
+// them. The full name is real text for screen readers and search; the split
+// letters are the same word, drawn.
+const name = 'ASWIN';
+const email = 'aswinpradeep15@gmail.com';
+---
+
+<section class="hero container" id="top" data-chapter="top" aria-labelledby="hero-name">
+  <div class="hero__id">
+    <a href="#top" aria-label="Aswin Pradeep, back to the top">Aswin Pradeep</a>
+    <p>Software engineer, AI enthusiast, lifter.</p>
+  </div>
+
+  <div class="hero__space" aria-hidden="true"></div>
+
+  <div class="hero__foot">
+    <p class="lede"><span>I waited years for the right time.</span> <span>This is me starting anyway.</span></p>
+    <div class="actions">
+      <a class="btn" href="#spot-me">Start with me</a>
+      <a class="btn btn--quiet" href={`mailto:${email}`}>Say hi</a>
+    </div>
+  </div>
+
+  <h1 class="name" id="hero-name" data-flex>
+    <span class="visually-hidden">Aswin Pradeep</span>
+    <span class="name__word" aria-hidden="true">
+      {name.split('').map((l) => <span class="name__l">{l}</span>)}
+    </span>
+  </h1>
+</section>

@@ -1,0 +1,25 @@
+[
+ {
+  "shape": "Progressive Overload (custom), phase A: one load-bearing first screen",
+  "theme": "custom",
+  "axes": "dark/display-heavy/warm",
+  "hero": "ledge",
+  "nav": "pulse line",
+  "footer": "none (phase D)",
+  "imagery": "none, live thermal WebGL field",
+  "photos": 0,
+  "entry": "the name, flexing under the cursor over body heat",
+  "fingerprint": "ledge-hero / pulse-nav / no-footer / type-as-visual / webgl-field / single-screen",
+  "sections": [
+   "hero"
+  ],
+  "signature": "the name swelling under the cursor and heating the field behind it",
+  "waived": [
+   "44a",
+   "29"
+  ],
+  "prompt": "Personal site for Aswin Pradeep, Progressive Overload: weight as typography, flex, body heat, pulse",
+  "date": "2026-12-13",
+  "mode": "build"
+ }
+]

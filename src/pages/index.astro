@@ -1,0 +1,19 @@
+---
+import Base from '../layouts/Base.astro';
+import HeatField from '../components/HeatField.astro';
+import Pulse from '../components/Pulse.astro';
+import Hero from '../components/Hero.astro';
+---
+
+<Base>
+  <HeatField />
+  <Pulse />
+  <main id="main">
+    <Hero />
+  </main>
+</Base>
+
+<script>
+  import { boot } from '../lib/main';
+  boot();
+</script>

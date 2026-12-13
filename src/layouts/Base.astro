@@ -1,0 +1,40 @@
+---
+import '../styles/global.css';
+import tokens from '../styles/tokens.css?raw';
+// The browser chrome takes the page's own paper colour, read from the tokens.
+const paper = /--heat-0:\s*([^;]+);/.exec(tokens)?.[1].trim();
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = 'Aswin Pradeep',
+  description = 'Aswin Pradeep: software engineer, AI enthusiast, lifter. I waited years for the right time. This is me starting anyway.',
+} = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {paper && <meta name="theme-color" content={paper} />}
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/roboto-flex-load.woff2" as="font" type="font/woff2" crossorigin />
+    <script is:inline>document.documentElement.classList.replace('no-js', 'js');</script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <slot />
+  </body>
+</html>

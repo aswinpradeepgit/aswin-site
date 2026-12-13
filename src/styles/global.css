@@ -1,0 +1,222 @@
+/* Hallmark · shape: Progressive Overload, one load-bearing first screen (phase A) · genre: atmospheric · theme: custom · job: join · idea: "the site gets heavier as the story goes on, the way training does" · vibe: "alive, warm, heavy, a pulse under skin"
+ * paper: oklch(12.5% 0.012 40) · accent: oklch(76% 0.15 58) · display: Roboto Flex, variable wght 100 to 1000 and wdth 25 to 151 · body: Roboto Flex · hero: Ledge, the name rests on the floor of the screen and flexes under the cursor, sitting low on purpose like a loaded bar · nav: the pulse line, a live heartbeat that jumps between chapters · footer: none until phase D · imagery: none, a live thermal field in WebGL · signature: the name swelling under the cursor and heating the field behind it
+ * axes: dark/display-heavy/warm · posture: drenched, the thermal field is the surface and the accent only marks focus · contrast: pass · fold: pass · hero-review: in-thread · fix · 3 findings · 1 resolved 2 answered · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H5 E4 S5 R4 V5 · weakest: E, letter flex reflows the word; widths are capped and centres measured at rest so the pointer never chases the letters */
+/* Hallmark · waive 44a · the name rests 24px off the bottom edge with the lede above it · a loaded bar sits on the floor; this Ledge hero is the concept */
+/* Hallmark · waive 29 · the thermal field fills the canvas behind the name · body heat is the concept; the ramp stops at L 58%, and with the cursor dwelling on each text block the worst measured is ink 5.0:1, ink-2 5.3:1 on the role line */
+@import "tailwindcss";
+@import "./tokens.css";
+@import "./base.css";
+
+/* Tailwind reads the site tokens, never its stock palette. */
+@theme {
+  --color-*: initial;
+  --font-*: initial;
+}
+@theme inline {
+  --color-paper: var(--color-paper);
+  --color-ink: var(--color-ink);
+  --color-ink-2: var(--color-ink-2);
+  --color-accent: var(--color-accent);
+  --font-body: var(--font-body);
+  --font-display: var(--font-display);
+}
+
+/* ---------- Page ---------- */
+
+html {
+  background: var(--color-paper);
+  color-scheme: dark;
+  scrollbar-color: var(--color-rule) var(--color-paper);
+}
+::selection { background: var(--color-accent); color: var(--color-accent-ink); }
+html.lenis, html.lenis body { height: auto; }
+.lenis:not(.lenis-autoToggle).lenis-stopped { overflow: clip; }
+
+body {
+  /* What shows with scripting off, or before the field's first frame:
+     a still, warm floor. The canvas paints over it. */
+  background: linear-gradient(to bottom, var(--heat-0) 30%, var(--heat-1) 68%, var(--heat-2));
+  background-attachment: fixed;
+  font-variation-settings: "wdth" 100;
+  font-optical-sizing: auto;
+  font-synthesis: none;
+  font-weight: 400;
+  caret-color: var(--color-accent);
+}
+
+.skip {
+  position: absolute; left: var(--space-md); top: 0;
+  z-index: var(--z-toast);
+  padding: var(--space-xs) var(--space-md);
+  background: var(--color-ink); color: var(--color-paper);
+  transform: translateY(-110%);
+}
+.skip:focus-visible { transform: translateY(calc(var(--pulse-height) + var(--space-xs))); outline-offset: 2px; }
+
+/* ---------- The heat field ---------- */
+
+.heat {
+  position: fixed; inset: 0 0 auto 0;
+  z-index: 0;
+  width: 100%; height: 100lvh;
+  display: block;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-long) var(--ease-out);
+}
+.heat.is-live { opacity: 1; }
+
+main, .pulse { position: relative; z-index: var(--z-raised); }
+
+/* ---------- The pulse line ---------- */
+
+.pulse {
+  position: fixed; inset: 0 0 auto 0;
+  z-index: var(--z-sticky-nav);
+  height: var(--pulse-height);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.pulse__trace {
+  position: relative;
+  height: 100%;
+  min-width: 0;
+}
+.pulse__trace canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* With scripting off the trace is a still line. */
+.pulse__still { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--color-ink-2); }
+.js .pulse__still { display: none; }
+.pulse__trace[data-jump="true"] { cursor: pointer; }
+
+.motion-toggle {
+  display: inline-flex; align-items: center;
+  min-height: 44px;
+  margin-inline-end: calc(var(--gutter) - var(--space-xs));
+  padding: 0 var(--space-xs);
+  border: 0; background: transparent;
+  /* Ink, not ink-2: a cursor dwelling here can warm the field to 4.2:1 under ink-2. */
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: underline transparent;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+  transition: text-decoration-color var(--dur-short) var(--ease-out);
+}
+.motion-toggle:hover { text-decoration-color: currentColor; }
+.motion-toggle:active { transform: translateY(1px); }
+.motion-toggle:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; transition: none; }
+.motion-toggle:disabled { opacity: 0.55; cursor: not-allowed; }
+.no-js .motion-toggle { display: none; }
+
+/* ---------- Hero ---------- */
+
+.hero {
+  container-type: inline-size;
+  /* The name's line box is tighter than its font's content area; clip the
+     invisible overhang so the first screen never scrolls by itself. */
+  overflow: clip;
+  min-height: 100svh;
+  display: grid;
+  grid-template-rows: auto minmax(var(--space-2xl), 1fr) auto auto;
+  padding-top: calc(var(--pulse-height) + var(--space-lg));
+  padding-bottom: var(--space-lg);
+}
+
+.hero__id {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
+  gap: var(--space-2xs) var(--space-lg);
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+}
+.hero__id a { text-decoration: none; color: var(--color-ink); font-variation-settings: "wght" 600, "wdth" 100; }
+.hero__id a:hover { text-decoration: underline; }
+.hero__id a:focus-visible { outline-offset: 4px; }
+
+.hero__foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-lg) var(--gap-columns);
+  padding-bottom: var(--space-xl);
+}
+
+.lede {
+  max-width: 28ch;
+  font-size: var(--text-lead);
+  line-height: 1.22;
+  font-variation-settings: "wght" 300, "wdth" 100;
+  letter-spacing: -0.005em;
+  color: var(--color-ink);
+  text-wrap: balance;
+}
+
+.lede span { display: block; text-wrap: balance; }
+
+.actions { display: flex; align-items: center; gap: var(--space-lg); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 48px;
+  padding: 0 var(--space-lg);
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-size: var(--text-md);
+  font-variation-settings: "wght" 600, "wdth" 100;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+}
+.btn:hover { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-ink); }
+.btn:active { transform: translateY(1px); }
+.btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; transition: none; }
+.btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+
+.btn--quiet { background: var(--color-paper); color: var(--color-ink); border-color: var(--color-rule); }
+.btn--quiet:hover { background: var(--color-paper-3); border-color: var(--color-muted); color: var(--color-ink); }
+
+/* The name. One line that cannot wrap; each letter flexes on its own axes. */
+.name {
+  margin: 0;
+  font-size: var(--text-name);
+  line-height: 0.74;
+  font-weight: 400;
+  letter-spacing: var(--tracking-display);
+  white-space: nowrap;
+  overflow-wrap: break-word;
+  min-width: 0;
+  text-wrap: nowrap;
+  font-optical-sizing: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.name__word { display: block; padding-bottom: 0.02em; }
+.name__l {
+  display: inline-block;
+  font-variation-settings: "wght" var(--load-hero-wght), "wdth" var(--load-hero-wdth), "YTUC" var(--rest-ytuc);
+  transform-origin: 50% 100%;
+}
+@media (max-width: 60rem) {
+  .hero__foot { grid-template-columns: minmax(0, 1fr); padding-bottom: var(--space-lg); }
+}
+
+@media (max-width: 40rem) {
+  .hero__id { flex-direction: column; }
+  .actions { gap: var(--space-md); }
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .heat { transition: none; }
+  .motion-toggle { display: none; }
+  .btn, .motion-toggle { transition: none; }
+}
