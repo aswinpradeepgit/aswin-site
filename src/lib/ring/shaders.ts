@@ -150,10 +150,11 @@ export const cardFragment = (taps: number) => /* glsl */ `
   }
 `;
 
-// The name knockout: a screen-space quad over the name's real text. Drawn
-// after every card, it clears the canvas under the letters and a halo around
-// them, so the HTML name above the ring always sits on plain paper.
-export const cutVertex = /* glsl */ `
+// The name, drawn in the scene: a screen-space quad over the name's real text,
+// carrying its letters in ink on a halo of paper. It is sorted at the ring's
+// centre, so the ring's back half draws before it and the front half after:
+// back cards pass behind the name, front cards cross over it.
+export const nameVertex = /* glsl */ `
   uniform vec4 uRect; // x0, y0, x1, y1 in clip space
   varying vec2 vUv;
   void main() {
@@ -162,13 +163,12 @@ export const cutVertex = /* glsl */ `
   }
 `;
 
-export const cutFragment = /* glsl */ `
+export const nameFragment = /* glsl */ `
   precision highp float;
-  uniform sampler2D uMask;
-  uniform float uReveal; // the name's own entrance, left to right
+  uniform sampler2D uMask;  // premultiplied: ink letters on a paper halo
+  uniform float uReveal;    // the name's own entrance, left to right
   varying vec2 vUv;
   void main() {
-    float m = texture2D(uMask, vUv).a * step(vUv.x, uReveal);
-    gl_FragColor = vec4(0.0, 0.0, 0.0, m);
+    gl_FragColor = texture2D(uMask, vUv) * step(vUv.x, uReveal);
   }
 `;

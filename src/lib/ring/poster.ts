@@ -24,6 +24,7 @@ export type Palette = {
   rule: string;
   accent: string;
   accentInk: string;
+  accentText: string;
   display: string;
   body: string;
   mono: string;
@@ -41,6 +42,7 @@ export function readPalette(): Palette {
     rule: tokenCss('--color-rule', FB),
     accent: tokenCss('--color-accent', FB),
     accentInk: tokenCss('--color-accent-ink', FB),
+    accentText: tokenCss('--color-accent-text', FB),
     display: tokenString('--font-display'),
     body: tokenString('--font-body'),
     mono: tokenString('--font-mono'),
@@ -95,7 +97,8 @@ export function paintPoster(canvas: HTMLCanvasElement, card: CardData, pal: Pale
   const bg = onAccent ? pal.accent : pal.paper2;
   const ink = onAccent ? pal.accentInk : pal.ink;
   const soft = onAccent ? pal.accentInk : pal.ink2;
-  const mark = onAccent ? pal.accentInk : pal.accent;
+  // The accent marks a card's details: its frame number and its label.
+  const mark = onAccent ? pal.accentInk : pal.accentText;
   const hasPicture = !!o.image || !!o.videoWindow;
 
   ctx.clearRect(0, 0, W, H);
@@ -147,7 +150,7 @@ export function paintPoster(canvas: HTMLCanvasElement, card: CardData, pal: Pale
   ctx.fillRect(pad, ruleY, inner, Math.max(1, 0.25 * u));
 
   const labelBase = ruleY - 3.2 * u;
-  ctx.fillStyle = ink;
+  ctx.fillStyle = mark;
   setFont(ctx, `italic 800 ${6.6 * u}px ${pal.display}`, 'condensed');
   const label = card.label.toUpperCase();
   const lw = ctx.measureText(label).width;

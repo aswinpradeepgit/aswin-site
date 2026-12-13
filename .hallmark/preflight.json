@@ -25,7 +25,7 @@
   "src/lib/loop.ts, motion.ts, tokens.ts"
  ],
  "introduced": [
-  "src/styles/tokens.css near-black, off-white, burnt orange",
+  "src/styles/tokens.css Monsoon: green-black, deep green, off-white, lime",
   "Hallmark stamp in src/styles/global.css",
   "src/lib/ring (Three.js ring, posters, shaders)",
   "public/moments drop-in media"

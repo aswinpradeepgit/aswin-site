@@ -34,22 +34,26 @@ import {
   Vector3,
   VideoTexture,
   WebGLRenderer,
-  ZeroFactor,
 } from 'three';
-import { cardFragment, cardVertex, cutFragment, cutVertex, floorFragment, floorVertex } from './shaders';
+import { cardFragment, cardVertex, floorFragment, floorVertex, nameFragment, nameVertex } from './shaders';
 import { paintPoster, readPalette, type CardData } from './poster';
-import { tokenNumber, tokenRgb01 } from '../tokens';
+import { tokenCss, tokenNumber, tokenRgb01 } from '../tokens';
 import { CELL, type Shot, type Slot } from '../story/path';
 
 const TAU = Math.PI * 2;
 const CARD_W = 1;
 const CARD_H = 4 / 3;
 const MARGIN = 0.16; // quad overhang each side, for blur to smear into
-const TILT_X = 0.24; // the ring leans toward the viewer
+const TILT_X = 0.32; // the ring leans toward the viewer, about 18°: an ellipse around the name
 const TILT_Z = -0.07;
 /** The ring's centre stands this high over the floor. */
 export const RING_Y = 2.4;
 const HERO_FOV = 22;
+/** The ring rides a little above the name's line, so its front arc clips the
+    foot of the letters and its back arc passes behind them. On a portrait
+    screen the name stands in two lines, so the ring sits lower instead. */
+const RING_LIFT = 0.2;
+const RING_LIFT_PORTRAIT = -0.35;
 /** How far the floor falls away with distance (the planet bend). */
 const BEND = 0.0042;
 
@@ -87,7 +91,7 @@ export class Ring {
   private group = new Group();
   private cards: Card[] = [];
   private floor: Mesh<PlaneGeometry, ShaderMaterial>;
-  private cut: Mesh<PlaneGeometry, ShaderMaterial>;
+  private name: Mesh<PlaneGeometry, ShaderMaterial>;
   private maskCanvas = document.createElement('canvas');
   private maskTex: CanvasTexture;
   private ray = new Raycaster();
@@ -97,8 +101,9 @@ export class Ring {
   private size = { w: 1, h: 1 };
   private dpr = 1;
   private heroDist = 12;
-  /** The name's knockout box in page coordinates: left, top, right, bottom. */
-  private cutBox: [number, number, number, number] | null = null;
+  private lift = RING_LIFT;
+  /** The name's box in page coordinates: left, top, right, bottom. */
+  private nameBox: [number, number, number, number] | null = null;
 
   /** The ring's angle, radians. */
   angle = 0;
@@ -151,7 +156,7 @@ export class Ring {
     this.scene.add(this.group);
 
     const geo = new PlaneGeometry(CARD_W * (1 + 2 * MARGIN), CARD_H);
-    const paper = tokenRgb01('--color-paper', { l: 0.145, c: 0.009, h: 50 });
+    const paper = tokenRgb01('--color-paper', { l: 0.177, c: 0.014, h: 169.6 });
     const frag = cardFragment(opts.phone ? 5 : 9);
 
     data.forEach((d, i) => {
@@ -209,7 +214,7 @@ export class Ring {
         vertexShader: floorVertex,
         fragmentShader: floorFragment,
         uniforms: {
-          uLine: { value: tokenRgb01('--color-rule-floor', { l: 0.42, c: 0.012, h: 60 }) },
+          uLine: { value: tokenRgb01('--color-rule-floor', { l: 0.34, c: 0.024, h: 168 }) },
           uCell: { value: [CELL.w, CELL.d] },
           uFade: { value: [9, 40] },
           uOpacity: { value: 0 },
@@ -230,29 +235,26 @@ export class Ring {
     this.floor.visible = false;
     this.scene.add(this.floor);
 
-    // The knockout over the name.
+    // The name, in the scene. It sorts with the cards by its place, the ring's
+    // centre: the back half of the ring draws before it, the front half after.
     this.maskTex = this.makeMaskTexture();
-    const cutMat = new ShaderMaterial({
-      vertexShader: cutVertex,
-      fragmentShader: cutFragment,
+    const nameMat = new ShaderMaterial({
+      vertexShader: nameVertex,
+      fragmentShader: nameFragment,
       uniforms: { uMask: { value: this.maskTex }, uRect: { value: [0, 0, 0, 0] }, uReveal: { value: 1 } },
       transparent: true,
       depthWrite: false,
       depthTest: false,
       blending: CustomBlending,
-      blendSrc: ZeroFactor,
+      blendSrc: OneFactor,
       blendDst: OneMinusSrcAlphaFactor,
-      blendSrcAlpha: ZeroFactor,
+      blendSrcAlpha: OneFactor,
       blendDstAlpha: OneMinusSrcAlphaFactor,
     });
-    this.cut = new Mesh(new PlaneGeometry(1, 1), cutMat);
-    this.cut.frustumCulled = false;
-    this.cut.visible = false;
-    // Drawn last: it clears the canvas around every letter, so the name (laid
-    // over the ring) always stands on the page's own paper, whatever card
-    // passes behind it.
-    this.cut.renderOrder = 10;
-    this.scene.add(this.cut);
+    this.name = new Mesh(new PlaneGeometry(1, 1), nameMat);
+    this.name.frustumCulled = false;
+    this.name.visible = false;
+    this.scene.add(this.name);
 
     this.shot = { focus: [0, RING_Y, 0], yaw: 0, pitch: 0, dist: 12, roll: 0, fov: HERO_FOV, frame: 0 };
     this.resize();
@@ -263,6 +265,8 @@ export class Ring {
     t.colorSpace = NoColorSpace;
     t.minFilter = LinearFilter;
     t.generateMipmaps = false;
+    // Uploaded premultiplied, so the halo's soft edge blends without a fringe.
+    t.premultiplyAlpha = true;
     return t;
   }
 
@@ -290,7 +294,7 @@ export class Ring {
         canvas.height = Math.round(w * (CARD_H / CARD_W));
         let image: HTMLImageElement | null = null;
         if (c.data.media && c.data.kind === 'image') image = await loadImage(c.data.media);
-        if (c.data.media && c.data.kind === 'video') {
+        if (c.data.media && c.data.kind === 'video' && !c.video) {
           const v = await loadVideo(c.data.media);
           if (v) {
             c.video = v;
@@ -317,6 +321,7 @@ export class Ring {
         tex.anisotropy = aniso;
         tex.minFilter = LinearMipmapLinearFilter;
         tex.generateMipmaps = true;
+        (c.mesh.material.uniforms.uMap.value as CanvasTexture | null)?.dispose();
         c.mesh.material.uniforms.uMap.value = tex;
       }),
     );
@@ -325,15 +330,15 @@ export class Ring {
   }
 
   /**
-   * Draws the name's letters into the knockout mask, line by line, matched to
-   * the real text by measurement. Where this browser cannot set the canvas
-   * font's width, there is no knockout and the name simply sits over the ring.
+   * Draws the name into the scene, line by line, matched to the real text by
+   * measurement: ink letters on a halo of paper. Where this browser cannot set
+   * the canvas font's width, it returns false and the page's own text shows.
    */
   matchName(textEl: HTMLElement): boolean {
     const lines = [...textEl.querySelectorAll<HTMLElement>('[data-name-line]')];
     const ctx = this.maskCanvas.getContext('2d');
-    this.cutBox = null;
-    this.cut.visible = false;
+    this.nameBox = null;
+    this.name.visible = false;
     if (!ctx || !lines.length) return false;
     const style = getComputedStyle(lines[0]);
     const size = parseFloat(style.fontSize);
@@ -345,7 +350,7 @@ export class Ring {
       right: Math.max(...rects.map((r) => r.right)),
       bottom: Math.max(...rects.map((r) => r.bottom)),
     };
-    // The knockout: a gap of paper around each letter.
+    // A gap of paper around each letter, over the cards behind.
     const halo = Math.max(3, size * 0.032);
     const pad = Math.ceil(size * 0.25);
     const s = Math.min(this.dpr, 1.5);
@@ -359,15 +364,17 @@ export class Ring {
       this.maskCanvas.height = mh;
       this.maskTex.dispose();
       this.maskTex = this.makeMaskTexture();
-      this.cut.material.uniforms.uMask.value = this.maskTex;
+      this.name.material.uniforms.uMask.value = this.maskTex;
     }
     ctx.setTransform(s, 0, 0, s, 0, 0);
     ctx.clearRect(0, 0, bw, bh);
     ctx.font = `${style.fontStyle} ${style.fontWeight} ${size}px ${style.fontFamily}`;
     if ('fontStretch' in ctx) ctx.fontStretch = 'extra-condensed';
     if ('letterSpacing' in ctx) ctx.letterSpacing = style.letterSpacing === 'normal' ? '0px' : style.letterSpacing;
-    ctx.fillStyle = '#000';
-    ctx.strokeStyle = '#000';
+    const FB = { l: 0.5, c: 0, h: 0 };
+    const ink = tokenCss('--color-ink', FB);
+    ctx.fillStyle = ink;
+    ctx.strokeStyle = tokenCss('--color-paper', FB);
     ctx.lineJoin = 'round';
     ctx.lineWidth = halo * 2;
     for (let i = 0; i < lines.length; i++) {
@@ -382,14 +389,23 @@ export class Ring {
       // centred in it, as CSS lays it out.
       const base = r.top - box.top + pad + (r.height - (asc + desc)) / 2 + asc;
       const x = r.left - box.left + pad;
-      ctx.fillText(text, x, base);
       ctx.strokeText(text, x, base);
+    }
+    // The ink over every halo, so one line's halo never covers the other's letters.
+    for (let i = 0; i < lines.length; i++) {
+      const text = lines[i].textContent ?? '';
+      const r = rects[i];
+      const m = ctx.measureText(text);
+      const asc = m.fontBoundingBoxAscent ?? size * 0.9;
+      const desc = m.fontBoundingBoxDescent ?? size * 0.22;
+      const base = r.top - box.top + pad + (r.height - (asc + desc)) / 2 + asc;
+      ctx.fillText(text, r.left - box.left + pad, base);
     }
     this.maskTex.needsUpdate = true;
     // Kept in page coordinates; the frame moves it with the scroll.
     const y = window.scrollY;
-    this.cutBox = [box.left - pad, box.top - pad + y, box.right + pad, box.bottom + pad + y];
-    this.cut.visible = true;
+    this.nameBox = [box.left - pad, box.top - pad + y, box.right + pad, box.bottom + pad + y];
+    this.name.visible = true;
     this.needsFrame = true;
     return true;
   }
@@ -402,14 +418,15 @@ export class Ring {
     const aspect = w / h;
     this.camera.aspect = aspect;
     // Fit: the ring's width inside 94% of the screen (more on a portrait one),
-    // its height inside half, clear of the bar and the foot. Past the
+    // its height inside 62%, clear of the bar and the foot. Past the
     // container's width the ring stops growing, as the page does.
     const t = Math.tan((HERO_FOV * Math.PI) / 360);
     const R = this.radius;
     const fitAspect = Math.min(w, tokenNumber('--container', 1440) + 160) / h;
     const share = aspect < 0.8 ? 1.7 : 0.94;
+    this.lift = aspect < 0.8 ? RING_LIFT_PORTRAIT : RING_LIFT;
     const dW = (2 * R + CARD_W) / (share * 2 * t * fitAspect);
-    const dH = (2 * R * Math.sin(TILT_X) + CARD_H * 1.3) / (0.5 * 2 * t);
+    const dH = (2 * R * Math.sin(TILT_X) + CARD_H * 1.3) / (0.62 * 2 * t);
     this.heroDist = Math.max(dW, dH);
     if (this.shot.frame === 0 && this.shot.pitch === 0) this.shot.dist = this.heroDist;
     for (const c of this.cards) c.mesh.material.uniforms.uResolution.value = [w * this.dpr, h * this.dpr];
@@ -508,7 +525,7 @@ export class Ring {
     const inv = 1 - e;
     this.group.rotation.set(TILT_X + inv * 1.05, this.angle + inv * 2.4, TILT_Z * e);
     this.group.scale.setScalar(0.62 + 0.38 * e);
-    this.group.position.set(0, RING_Y - 0.04 - inv * 0.6, 0);
+    this.group.position.set(0, RING_Y + this.lift - inv * 0.6, 0);
     this.group.updateMatrixWorld();
 
     // Blur follows how fast the ring's cards move, beyond the idle drift.
@@ -581,16 +598,17 @@ export class Ring {
     const fz = Math.round(this.camera.position.z / CELL.d) * CELL.d;
     this.floor.position.set(fx, 0, fz);
 
-    // The name's knockout rides with the page.
-    const cu = this.cut.material.uniforms;
+    // The name rides with the page, and sorts at the ring's centre.
+    this.name.position.set(0, RING_Y, 0);
+    const cu = this.name.material.uniforms;
     cu.uReveal.value = this.nameReveal;
-    if (this.cutBox) {
-      const [l, t, r, b] = this.cutBox;
+    if (this.nameBox) {
+      const [l, t, r, b] = this.nameBox;
       const top = t - this.scrollY;
       const bottom = b - this.scrollY;
       const W = this.size.w;
       const H = this.size.h;
-      this.cut.visible = bottom > 0 && U < 1;
+      this.name.visible = bottom > 0 && U < 1;
       cu.uRect.value = [(l / W) * 2 - 1, 1 - (bottom / H) * 2, (r / W) * 2 - 1, 1 - (top / H) * 2];
     }
 
@@ -606,6 +624,12 @@ export class Ring {
       this.renderer.render(this.scene, this.camera);
       this.needsFrame = false;
     }
+  }
+
+  /** The ring's width on screen in the hero, in CSS pixels, at its centre's depth. */
+  get ringWidthPx() {
+    const t = Math.tan((HERO_FOV * Math.PI) / 360);
+    return ((2 * this.radius + CARD_W) / (2 * t * this.heroDist)) * this.size.h;
   }
 
   /** Something outside changed (the scroll, the camera): draw next frame. */

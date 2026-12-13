@@ -1,7 +1,7 @@
-/* Hallmark · shape: Orbit, a first screen then four chapters over a floor (phase B) · genre: atmospheric · theme: custom · job: join · idea: "a life as a ring of moments turning in space" · vibe: "heavy, kinetic, nocturnal, a slow orbit under hard type"
- * paper: oklch(14.5% 0.009 50) · accent: oklch(66% 0.175 44) burnt orange · display: Archivo, wght 900, wdth 62, true italic · body: Archivo · outlier: JetBrains Mono, figures only (the clock, the loader count, frame numbers, angles) · hero: Orbit, the name laid over a turning ring of poster cards, the ring knocked back from every letter by a halo of paper · nav: a thin-ruled bar, wordmark left, live Kerala clock right · footer: none until phase C · story: the ring unrolls onto an endless ruled floor, each chapter a block of its cards; titles and kept lines light letter by letter as the camera glides between them, the transition flown low, swung and rolled · imagery: designed posters of real moments, painted from the page's own list, replaced by Aswin's photos and clips dropped into public/moments · signature: the ring of moments turning behind the name, spun by scroll and drag
- * axes: dark/display-condensed/warm · posture: restrained, the accent is the action, the focus ring, the loader fill and two of twelve posters · contrast: pass · fold: pass · hero-review: in-thread · v2.0.0 */
-/* Hallmark · pre-emit critique: P4 H5 E4 S4 R4 V5 · weakest: E, the first build let front cards pass over the name (73); the name now sits over the ring and the canvas clears a halo under each letter, matched to the text by measurement */
+/* Hallmark · shape: Orbit, a first screen then four chapters over a floor (phase B) · genre: atmospheric · theme: custom · job: join · idea: "a life as a ring of moments turning in space" · vibe: "heavy, kinetic, nocturnal, a slow orbit under hard type, monsoon green and one lime signal"
+ * palette: Monsoon · paper: oklch(17.7% 0.014 169.6) green-black, cards oklch(23.4% 0.021 168.6) · accent: oklch(92.9% 0.221 124.4) lime · display: Archivo, wght 900, wdth 62, true italic · body: Archivo · outlier: JetBrains Mono, figures only (the clock, the loader count, frame numbers, angles) · hero: Orbit, the name inside a ring of poster cards tilted about 18° and 1.4 times its width; drawn in the scene between the ring's halves, back cards pass behind it on a halo of paper and front cards clip its foot · nav: a thin-ruled bar, wordmark left, live Kerala clock right · footer: none until phase C · story: the ring unrolls onto an endless ruled floor, each chapter a block of its cards; titles and kept lines light letter by letter as the camera glides between them, the transition flown low, swung and rolled · imagery: designed posters of real moments, painted from the page's own list, replaced by Aswin's photos and clips dropped into public/moments · signature: the ring of moments orbiting the name, spun by scroll and drag
+ * axes: dark/display-condensed/cool · posture: restrained, the accent is the action, the focus ring, the loader fill, the clock, the figures, the posters' labels and two of twelve posters · contrast: pass · fold: pass · hero-review: in-thread · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H5 E4 S4 R4 V5 · weakest: E, the name must stay whole while cards cross it (73); the name is drawn in the scene from the real text, matched by measurement, on a halo of paper, and the ring rides so front cards clip only the foot of the letters */
 /* Hallmark · waive 38ii · the one display head is set in Archivo's true italic, declared once in --display-style, font-synthesis none · the italic leans the name into the ring's turn */
 /* Hallmark · waive 6b · the name sits on the ring's axis by design, the sentence and the action hold the lower left, the readout the lower right · the ring turns around the name */
 /* Hallmark · waive 44a · the ring fills the hero from a fixed canvas behind the page, so the measured box (the name and the foot) leaves out the hero's real content · the name sits on the ring's centre and the sentence and action on its lower edge, as approved in phase A */
@@ -121,7 +121,7 @@ body {
   white-space: nowrap;
 }
 .clock__zone { font-family: var(--font-mono); }
-.clock__time { color: var(--color-ink); min-width: 8ch; }
+.clock__time { color: var(--color-accent-text); min-width: 8ch; }
 .clock__time:empty { display: none; }
 
 /* ---------- The hero ---------- */
@@ -134,9 +134,10 @@ body {
   overflow: clip;
 }
 
-/* The name. One line that cannot wrap, on the ring's axis, over the ring.
-   The canvas under it clears a halo of paper around each letter, so the ink
-   always sits on the page itself. Held at the container's width past 1440. */
+/* The name. One line that cannot wrap, on the ring's axis, inside the ring.
+   With the scene running it is drawn in the scene too, between the ring's back
+   and front halves, and this text turns invisible but stays the page's h1.
+   The script sizes it to the ring (--name-fit); without it, about 60% wide. */
 .name {
   position: absolute; inset: 50% 0 auto 0;
   z-index: var(--z-raised);
@@ -144,7 +145,7 @@ body {
   transform: translateY(-50%);
   margin: 0;
   text-align: center;
-  font-size: min(var(--text-name), calc(var(--container) * 0.154));
+  font-size: var(--name-fit, min(var(--text-name), calc(var(--container) * 0.105)));
   font-weight: var(--display-wght);
   font-stretch: var(--display-wdth);
   font-style: var(--display-style);
@@ -159,6 +160,7 @@ body {
   -webkit-user-select: none;
 }
 .name__text { display: inline-block; }
+.name.is-drawn .name__text { opacity: 0; }
 /* Each line is measured on its own to cut the ring around it. */
 .name__line { display: inline-block; }
 
@@ -240,7 +242,8 @@ body {
   white-space: nowrap;
 }
 .readout__label { font-size: var(--text-sm); color: var(--color-ink); }
-.readout__frame, .readout__angle { color: var(--color-ink-2); }
+.readout__frame { color: var(--color-accent-text); }
+.readout__angle { color: var(--color-ink-2); }
 .no-js .readout, .still .readout { display: none; }
 
 .motion-toggle {
@@ -314,7 +317,7 @@ body {
   padding-top: 0.6em;
   font-size: var(--text-xs);
   line-height: 1.2;
-  color: var(--color-ink-2);
+  color: var(--color-accent-text);
 }
 .chapter__sub {
   margin-top: calc(-1 * var(--space-lg));
@@ -423,7 +426,7 @@ blockquote.chapter__line { margin: 0; }
 
 @media (max-width: 40rem) {
   /* Phones: the name stands in two lines, twice the size. */
-  .name { font-size: var(--text-name-phone); }
+  .name { font-size: var(--name-fit, var(--text-name-phone)); }
   .name__text { display: inline-flex; flex-direction: column; align-items: center; }
   .hero__foot { grid-template-columns: minmax(0, 1fr); padding-bottom: var(--space-lg); }
   /* The pause control rides beside the action, on its row. */

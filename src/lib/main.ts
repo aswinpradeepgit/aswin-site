@@ -267,8 +267,24 @@ export function boot() {
 
   // The name: knocked out of the ring once the face is in. Where a browser
   // cannot match the canvas text to it, the name still sits over the ring.
+  // The name: sized so the ring is about 1.4 times as wide, then drawn into
+  // the scene between the ring's halves. Where a browser cannot match the
+  // canvas text to it, the page's own text shows over the ring instead.
+  const nameEl = nameText?.closest<HTMLElement>('.name') ?? null;
+  const fitName = () => {
+    if (!nameEl || !nameText) return;
+    // The whole name's box: one line on wide screens, the longer line when stacked.
+    const widest = nameText.getBoundingClientRect().width;
+    const size = parseFloat(getComputedStyle(nameEl).fontSize);
+    const room = (nameEl.parentElement?.clientWidth ?? window.innerWidth) * 0.9;
+    if (!widest || !size) return;
+    const target = Math.min(r.ringWidthPx / 1.4, room);
+    nameEl.style.setProperty('--name-fit', `${((size * target) / widest).toFixed(2)}px`);
+  };
   const matchName = () => {
-    if (nameText) r.matchName(nameText);
+    if (!nameText) return;
+    fitName();
+    nameEl?.classList.toggle('is-drawn', r.matchName(nameText));
   };
   const show = () => {
     canvas.classList.add('is-live');

@@ -38,9 +38,10 @@
   --text-display: clamp(2.75rem, 5vw + 1rem, 5.25rem);
   --text-section: clamp(2rem, 2.5vw + 1rem, 3.5rem); --text-title: clamp(1.25rem, 0.75vw + 0.875rem, 1.625rem);
   --text-lead: clamp(1.125rem, 0.6vw + 0.9rem, 1.375rem);
-  /* The name across the ring: one line, ASWIN PRADEEP at full weight, the
-     narrowest width and italic, spans about 90% of the hero's inline size. */
-  --text-name: 15.4cqi;
+  /* The name inside the ring: one line, ASWIN PRADEEP at full weight, the
+     narrowest width and italic, about 60% of the hero's inline size. With the
+     scene running, the script sets it to the ring's width over 1.4. */
+  --text-name: 10.5cqi;
   /* Phones stack it: PRADEEP, the longer line, across about 88%. */
   --text-name-phone: 28cqi;
   --text-wordmark: 1.0625rem;
@@ -62,22 +63,25 @@
   --edge: max(var(--gutter), calc((100% - var(--container)) / 2));
   --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
 
-  /* Surfaces and ink. Near-black and off-white, both tinted toward the
-     accent's hue so nothing reads as a stock grey. */
-  --color-paper: oklch(14.5% 0.009 50);
-  --color-paper-2: oklch(18.5% 0.011 50);
-  --color-paper-3: oklch(23% 0.013 50);
-  --color-ink: oklch(94.5% 0.012 80);
-  --color-ink-2: oklch(80% 0.012 75);
-  --color-muted: oklch(64% 0.012 70);
-  --color-rule: oklch(30% 0.011 60);
+  /* Monsoon. Surfaces and ink: a green-black paper, a deep green card
+     surface, an off-white ink and a sage muted text; the steps between are
+     set in the same green hue, so nothing reads as a stock grey. */
+  --color-paper: oklch(17.7% 0.014 169.6);   /* #0B1310 */
+  --color-paper-2: oklch(23.4% 0.021 168.6); /* #14211C, the cards */
+  --color-paper-3: oklch(28.5% 0.024 168);
+  --color-ink: oklch(95.2% 0.011 136.6);     /* #ECF1EA */
+  --color-ink-2: oklch(82% 0.018 150);
+  --color-muted: oklch(69.7% 0.026 166.7);   /* #8FA39A */
+  --color-rule: oklch(31% 0.022 168);
   /* The floor's hairlines: one step up from a rule, so they read through the fade. */
-  --color-rule-floor: oklch(32% 0.012 60);
+  --color-rule-floor: oklch(34% 0.024 168);
 
-  /* The one accent: burnt orange. A signal and one card colour, never a wash. */
-  --color-accent: oklch(66% 0.175 44);
-  --color-accent-ink: oklch(14.5% 0.009 50);
-  --color-focus: oklch(71% 0.19 46);
+  /* The one accent: lime, #C8FF2E. A signal and one card colour, never a wash. */
+  --color-accent: oklch(92.9% 0.221 124.4);
+  --color-accent-ink: oklch(17.7% 0.014 169.6);
+  --color-focus: oklch(92.9% 0.221 124.4);
+  /* The accent as small text (the clock, labels, figures): it reads 16:1 on the paper. */
+  --color-accent-text: oklch(92.9% 0.221 124.4);
   --color-error: oklch(66% 0.19 30); --color-success: oklch(76% 0.14 75);
 
   /* Faces: Archivo carries the display and the body; mono is for figures only. */

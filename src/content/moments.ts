@@ -23,7 +23,7 @@ export type Moment = {
   /** One line of detail, in full sentences. */
   detail: string;
   chapter: Chapter;
-  /** Printed on burnt orange instead of near-black. */
+  /** Printed on the lime accent instead of the deep green surface. */
   accent?: boolean;
   /** Kept on phones, where the ring carries 8 cards instead of 12. */
   phone?: boolean;

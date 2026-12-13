@@ -7,12 +7,12 @@ Aswin Pradeep's personal site. The facts live in [content.md](content.md): never
 Aswin's life as a ring of moments in 3D space. Each moment is a card; the cards orbit, unroll onto a floor and gather again.
 
 1. **Intro.** A minimal 0 to 100% loader in tiny mono figures, then the page opens. Top corners: the wordmark ASWIN PRADEEP, and a live clock, "Kerala, IN" with HH:MM:SS IST.
-2. **Hero.** A WebGL ring of about 12 cards spins into view and keeps slowly turning. Scrolling speeds it up, with motion blur and slight chromatic edges; dragging spins it with inertia; hovering a card tilts it toward the cursor. The name sits huge across the ring in heavy, condensed, italic Archivo; front cards pass over it, back cards pass behind it. Under it: "I waited years for the right time. This is me starting anyway."
+2. **Hero.** A WebGL ring of about 12 cards spins into view and keeps slowly turning. Scrolling speeds it up, with motion blur and slight chromatic edges; dragging spins it with inertia; hovering a card tilts it toward the cursor. The ring orbits the name like Saturn's rings: tilted about 18°, about 1.4 times as wide as the name, which is set in heavy, condensed, italic Archivo and drawn in the scene between the ring's halves. Back cards pass behind it, front cards cross its foot; it stays readable. Under it: "I waited years for the right time. This is me starting anyway."
 3. **Story.** Past the hero the ring unrolls and the cards settle onto an infinite perspective floor grid; the camera glides over it. Each chapter (Dead hang, The pull, The transition, Lockout) is a zone on the grid, and its text lights up letter by letter as you scroll. The transition gets the most dramatic camera move.
 4. **Spot me.** The cards lift off the grid and gather into a ring again around the call to action ("Start with me", "Say hi").
 5. **Cards.** Until there are photos, each card is a designed poster for a moment. Real photos and short clips drop in by adding files to `public/moments/` (see below).
 
-**Look:** a near-black base, one warm accent (burnt orange), off-white type. Big heavy condensed type and tiny monospace figures (the clock, frame numbers, angles). Thin rules. No cheap gradients, no glows.
+**Look:** the Monsoon palette: a green-black base, deep green cards, off-white type and one accent, lime. Big heavy condensed type and tiny monospace figures (the clock, frame numbers, angles). Thin rules. No cheap gradients, no glows.
 
 References, for qualities only (never their layouts, code, assets or text): premotio.com (the spinning card ring, blur, chromatic edges), herasymenkox.com (the loader, the live clock), labs.griflan.com (the perspective floor grid, thin rules, mono corners), dkton.at (heavy italic condensed type, warm accent, letter-by-letter light-up, the entrance).
 
@@ -42,7 +42,7 @@ Hallmark is the design discipline, on a **custom** run: the concept above is the
 - Every interactive element has an instant `:focus-visible` ring.
 - About 80 words on any one screen. The hero is the name, one sentence and its action, all visible at 1280 x 800.
 - Anything that moves for more than 5 seconds pauses on hover and has a visible pause control ("Pause motion").
-- The palette: near-black, off-white, burnt orange. No purple, blue or green.
+- The palette is Monsoon: green-black `#0B1310`, deep green surface and cards `#14211C`, off-white text `#ECF1EA`, sage muted text `#8FA39A`, lime accent `#C8FF2E`. The steps between (a third surface, a mid text, rules) stay in the same green hue. One accent only: no purple, blue or a second accent. The accent marks the action, the focus ring, the loader, the clock, figures and labels, the posters' labels and frame numbers, and two of the twelve posters.
 - The CSS stamp (Hallmark's first lines in `src/styles/global.css`) stays current: update its fields and waivers when the design changes.
 
 ## Non-negotiables
